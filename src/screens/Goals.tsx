@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { Medal } from '../components/Medal'
 import { PlanWizard, Stepper } from '../components/PlanWizard'
-import { PointsRules } from '../components/Rules'
 import { Sheet } from '../components/Sheet'
 import { computeStats } from '../lib/calc'
 import { WEEKDAYS, addDays, dayKey, daysBetween, parseDay } from '../lib/date'
@@ -16,7 +15,7 @@ const limitText = (t: number) => (t === 0 ? 'snusfrei' : `max. ${num(t, t % 1 ? 
 
 /**
  * Ziele = der Weg. „Heute“ zeigt den Tag, hier geht es um Stufe, Verlauf und Erfolge.
- * 1. Aktuelle Stufe  2. Dein Weg  3. Kalender  4. Erfolge  5. Regeln
+ * 1. Aktuelle Stufe  2. Dein Weg  3. Kalender  4. Erfolge
  */
 export function Goals({ store, data, reload, readOnly }: { store: Store; data: UserData; reload: () => Promise<void>; readOnly: boolean }) {
   const p = data.profile
@@ -218,11 +217,6 @@ export function Goals({ store, data, reload, readOnly }: { store: Store; data: U
             ))}
           </div>
         </div>
-      </section>
-
-      {/* 5 · Regeln */}
-      <section className="section">
-        <PointsRules title="So funktionieren Medaillen und Punkte" />
       </section>
 
       <Sheet open={sheet === 'change'} onClose={() => setSheet('none')} title="Limit ändern">
