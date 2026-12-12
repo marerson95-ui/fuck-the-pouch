@@ -2626,3 +2626,6 @@ details.fact p {
 .lr-value.good-t {
   color: var(--good);
 }
+.status.accent {
+  color: var(--accent);
+}

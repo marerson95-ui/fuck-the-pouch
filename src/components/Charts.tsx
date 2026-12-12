@@ -188,7 +188,8 @@ export function Ring({ value, max, size = 220, stroke = 12, tone = 'brand', chil
             <stop offset="1" stopColor="#8c6dff" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} className="ring-track" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={col} opacity={tone === 'brand' ? 0.32 : 0.2} strokeWidth={stroke} fill="none" />
+        {f === 0 && <circle cx={size / 2} cy={stroke} r={stroke / 2} fill="#3fe0f2" />}
         {f > 0 && (
           <circle
             cx={size / 2}

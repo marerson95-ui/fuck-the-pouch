@@ -99,6 +99,7 @@ export function Today({ store, data, reload, readOnly, onOpenGoals, users, meId,
     statusTone = s.todayCount === 0 ? 'good' : 'bad'
   } else if (left > 0) {
     status = `Noch ${fmtN(left)} übrig`
+    statusTone = 'accent'
   } else if (left === 0) {
     status = 'Limit erreicht'
     statusTone = 'warn'
