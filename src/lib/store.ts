@@ -70,8 +70,9 @@ class CloudStore implements Store {
     return (data as Profile) ?? null
   }
   async updateProfile(p: Partial<Profile> & { id: string }) {
-    const { id, is_admin: _ignored, ...rest } = p
+    const { id, is_admin: _ignored, approved: _ignored2, ...rest } = p
     void _ignored
+    void _ignored2
     const { error } = await this.sb.from('profiles').update(rest).eq('id', id)
     if (error) throw error
   }

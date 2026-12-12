@@ -20,8 +20,11 @@ create table if not exists public.profiles (
   consent_at       timestamptz,
   onboarded        boolean not null default false,
   goals            jsonb not null default '[]'::jsonb,
+  approved         boolean not null default false,
   created_at       timestamptz not null default now()
 );
+-- Freischaltung: nur vom Besitzer freigeschaltete Konten sehen Daten
+alter table public.profiles add column if not exists approved boolean not null default false;
 
 -- 2) Einzelne Pouches (Zeitpunkt) ---------------------------------------------
 create table if not exists public.pouch_events (
@@ -49,6 +52,12 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select is_admin from public.profiles where id = auth.uid()), false);
 $$;
 
+-- 4b) Freigeschaltetes Mitglied? (Besitzer gilt immer als freigeschaltet)
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select approved or is_admin from public.profiles where id = auth.uid()), false);
+$$;
+
 -- 5) Profil automatisch bei Registrierung anlegen ------------------------------
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -65,8 +74,9 @@ create trigger on_auth_user_created after insert on auth.users
 create or replace function public.protect_admin_flag() returns trigger
 language plpgsql as $$
 begin
-  if new.is_admin is distinct from old.is_admin and current_user in ('authenticated','anon') then
-    new.is_admin := old.is_admin;
+  if current_user in ('authenticated','anon') then
+    new.is_admin := old.is_admin;   -- niemand macht sich selbst zum Besitzer
+    new.approved := old.approved;   -- niemand schaltet sich selbst frei
   end if;
   return new;
 end; $$;
@@ -92,7 +102,7 @@ alter table public.checkins     enable row level security;
 drop policy if exists "profile read"   on public.profiles;
 drop policy if exists "profile update" on public.profiles;
 create policy "profile read"   on public.profiles for select to authenticated
-  using (true);  -- beide Nutzer sehen einander (Challenge)
+  using (id = auth.uid() or (public.is_member() and (approved or is_admin)));  -- Freigeschaltete sehen einander (Challenge)
 create policy "profile update" on public.profiles for update to authenticated
   using (id = auth.uid()) with check (id = auth.uid());
 
@@ -100,9 +110,9 @@ drop policy if exists "events read"   on public.pouch_events;
 drop policy if exists "events insert" on public.pouch_events;
 drop policy if exists "events delete" on public.pouch_events;
 create policy "events read"   on public.pouch_events for select to authenticated
-  using (true);
+  using (user_id = auth.uid() or public.is_member());
 create policy "events insert" on public.pouch_events for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (user_id = auth.uid() and public.is_member());
 create policy "events delete" on public.pouch_events for delete to authenticated
   using (user_id = auth.uid());
 
@@ -111,9 +121,9 @@ drop policy if exists "checkins write" on public.checkins;
 drop policy if exists "checkins update" on public.checkins;
 drop policy if exists "checkins delete" on public.checkins;
 create policy "checkins read"   on public.checkins for select to authenticated
-  using (true);
+  using (user_id = auth.uid() or public.is_member());
 create policy "checkins write"  on public.checkins for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (user_id = auth.uid() and public.is_member());
 create policy "checkins update" on public.checkins for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "checkins delete" on public.checkins for delete to authenticated
@@ -147,6 +157,13 @@ revoke all on function public.reset_all_data() from public, anon;
 grant execute on function public.reset_my_data() to authenticated;
 grant execute on function public.reset_all_data() to authenticated;
 
--- 9) NACH der eigenen Registrierung einmalig ausführen (E-Mail anpassen):
--- update public.profiles set is_admin = true
---   where id = (select id from auth.users where email = 'IHRE-EMAIL@example.com');
+-- 9) Zugriff verwalten (im SQL Editor ausführen, E-Mail anpassen):
+-- Sich selbst als Besitzer festlegen (einmalig nach der eigenen Registrierung):
+--   update public.profiles set is_admin = true, approved = true
+--     where id = (select id from auth.users where email = 'IHRE-EMAIL@example.com');
+-- Eine weitere Person freischalten:
+--   update public.profiles set approved = true
+--     where id = (select id from auth.users where email = 'EMAIL-DER-PERSON@example.com');
+-- Zugriff wieder entziehen:
+--   update public.profiles set approved = false
+--     where id = (select id from auth.users where email = 'EMAIL-DER-PERSON@example.com');

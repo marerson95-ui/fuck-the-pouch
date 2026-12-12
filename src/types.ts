@@ -9,6 +9,8 @@ export interface Profile {
   id: string
   display_name: string
   is_admin: boolean
+  /** Cloud: vom Besitzer freigeschaltet */
+  approved?: boolean
   goal: Goal
   start_date: string // YYYY-MM-DD
   baseline_per_day: number

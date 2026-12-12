@@ -2195,3 +2195,5 @@ select.invalid {
   font-size: min(34px, 8.6vw);
   margin: 0 0 6px;
 }
+.waiting { text-align: center; align-items: center; display: flex; flex-direction: column; gap: 10px; padding-top: 18vh; }
+.waiting .btn { width: 100%; max-width: 360px; }

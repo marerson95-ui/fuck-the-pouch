@@ -1,3 +1,4 @@
+import appIcon from './assets/app-icon.svg?raw'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createStore } from './lib/store'
 import { useAllUsers, useUserData } from './lib/useUserData'
@@ -94,6 +95,23 @@ export default function App() {
   if (!me.data) return <Splash />
 
   const profile = me.data.profile
+  if (store.mode === 'cloud' && !profile.approved && !profile.is_admin)
+    return (
+      <div className="app">
+        <div className="bg-orbs" aria-hidden />
+        <div className="ob ob-welcome waiting">
+          <span className="ob-icon auth-icon" aria-hidden dangerouslySetInnerHTML={{ __html: appIcon }} />
+          <h1 className="ob-title ob-title-one">
+            Fast <span className="grad-text">drin.</span>
+          </h1>
+          <p className="ob-lead">
+            Dein Konto ist erstellt, muss aber noch freigeschaltet werden. Sag Märci Bescheid. Sobald du freigeschaltet bist, tippst du unten auf „Nochmal prüfen“.
+          </p>
+          <button className="btn primary" onClick={() => void me.reload()}>Nochmal prüfen</button>
+          <button className="btn ghost" onClick={() => void signOut()}>Abmelden</button>
+        </div>
+      </div>
+    )
   const isOnboarded = store.mode === 'demo' ? onboarded || !!profile.onboarded : !!profile.onboarded
   if (!isOnboarded)
     return (
