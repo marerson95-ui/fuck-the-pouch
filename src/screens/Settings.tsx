@@ -130,7 +130,7 @@ export function ProfileForm({ profile, onSave, submitLabel = 'Speichern', autoSa
       </label>
       <label>
         <span>
-          Bisher Snus pro Tag <Req />
+          Anzahl Snus pro Tag beim Start der Challenge <Req />
         </span>
         <NumField value={p.baseline_per_day} onChange={(n) => set('baseline_per_day', n)} invalid={!(p.baseline_per_day && p.baseline_per_day > 0)} />
       </label>
