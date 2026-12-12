@@ -267,9 +267,8 @@ export function Settings({ store, data, reload, onSignOut }: { store: Store; dat
 
       <div className="card glass">
         <h3>Deine Daten</h3>
-        {art ? (
-          <p className="muted">Das ist die Vorschau-Version. Die Daten hier werden bei Claude (Anthropic) gespeichert und dienen nur zum Testen.</p>
-        ) : (
+        {art && <p className="tiny muted">Vorschau: Testdaten liegen hier bei Claude (Anthropic). Die Angaben unten gelten für die echte App.</p>}
+        {(
           <ul className="privacy-list muted">
             <li>
               <b>Wo:</b> in einer Datenbank in Zürich, Schweiz (Anbieter: Supabase).
