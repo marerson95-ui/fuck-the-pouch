@@ -186,7 +186,7 @@ export function Today({ store, data, reload, readOnly, onOpenGoals, users, meId,
       <div className="tiles">
         <Tile label="Geld gespart" value={money(s.saved, p.currency)} accent={s.saved >= 0 ? 'good' : 'bad'} sub={`seit ${new Date(p.start_date).toLocaleDateString('de-CH')}`} />
         <Tile label="Snus vermieden" value={num(Math.max(0, s.avoided))} sub={`${num(s.totalActual)} genommen`} />
-        <Tile label="Seit letztem Snus" value={fmtDuration(s.sinceLastMs ?? 0)} sub={prev ? `✓ ${prev.title}` : 'Meilensteine unter „Fortschritt“'} />
+        <Tile label="Seit letztem Snus" value={fmtDuration(s.sinceLastMs ?? 0)} sub={prev ? `✓ ${prev.title}` : 'Meilensteine unter „Analytics“'} />
         <Tile label="Nikotin vermieden" value={`${num(s.nicotineAvoidedMg / 1000, 1)} g`} sub="Gehalt laut Dose" />
         <Tile label="Ø letzte 7 Tage" value={s.avg7 === null ? '–' : num(s.avg7, 1)} sub={s.reductionPct === null ? 'ab morgen verfügbar' : `${num(s.reductionPct)} % weniger als vorher`} />
         <Tile label="Hochrechnung / Jahr" value={s.yearlySavingsAtCurrentRate === null ? '–' : money(s.yearlySavingsAtCurrentRate, p.currency)} sub="beim aktuellen 7-Tage-Schnitt" />

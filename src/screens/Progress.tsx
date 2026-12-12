@@ -9,7 +9,7 @@ export function Progress({ data }: { data: UserData }) {
   return (
     <>
       <div className="page page-head">
-        <h1>Fortschritt</h1>
+        <h1>Analytics</h1>
         <div className="seg">
           <button className={view === 'stats' ? 'on' : ''} onClick={() => setView('stats')}>
             Statistik

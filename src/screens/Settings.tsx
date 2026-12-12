@@ -177,13 +177,10 @@ export function ProfileForm({ profile, onSave, submitLabel = 'Speichern', autoSa
         {valid && (
           <div className="price-result">
             Dein Ø Preis pro Dose <b>{money(avgCanPrice(preview), 'CHF')}</b>
-            <span>
-              = {share} % × {money(preview.retail_price ?? 0, 'CHF')} + {100 - share} % × {money(preview.online_price ?? 0, 'CHF')}
-            </span>
           </div>
         )}
       </div>
-      <p className="hint">Der Ausgangswert ist dein Konsum vor dem Start; daraus rechnet die App gespartes Geld und vermiedene Snus aus. Deine Tagesziele legst du im Stufenplan unter „Ziele“ fest.</p>
+      <p className="hint">Der Ausgangswert ist dein Konsum vor dem Start; daraus rechnet die App gespartes Geld und vermiedene Snus aus.</p>
       <p className="req-legend">
         <span className="req">*</span> Pflichtfeld
       </p>
@@ -266,7 +263,7 @@ export function Settings({ store, data, reload, onSignOut }: { store: Store; dat
       />
 
       <div className="card glass">
-        <h3>Deine Daten</h3>
+        <h3>Datenschutz</h3>
         {art && <p className="tiny muted">Vorschau: Testdaten liegen hier bei Claude (Anthropic). Die Angaben unten gelten für die echte App.</p>}
         {(
           <ul className="privacy-list muted">

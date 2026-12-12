@@ -25,7 +25,7 @@ const ICONS: Record<Tab, string> = {
   progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',
 }
-const LABELS: Record<Tab, string> = { today: 'Heute', challenge: 'Challenge', goals: 'Ziele', progress: 'Fortschritt', profile: 'Profil' }
+const LABELS: Record<Tab, string> = { today: 'Heute', challenge: 'Challenge', goals: 'Ziele', progress: 'Analytics', profile: 'Profil' }
 const TABS: Tab[] = ['today', 'challenge', 'goals', 'progress', 'profile']
 
 export default function App() {
