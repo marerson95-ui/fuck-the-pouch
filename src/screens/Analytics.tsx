@@ -33,7 +33,6 @@ export function Analytics({ data }: { data: UserData }) {
   }
   const savedSeries: Datum[] = days.map((d) => ({ label: fmtDayShort(d), value: Math.round(cumAll[d] * 100) / 100, tip: `${fmtDayShort(d)}: ${money(cumAll[d], p.currency)} gespart` }))
 
-  const hourly: Datum[] = s.hourly.map((v, h) => ({ label: `${h}`, value: v, tip: `${h}–${h + 1} Uhr: ${v} Snus (30 Tage)` }))
   const wdOrder = [1, 2, 3, 4, 5, 6, 0]
   const weekday: Datum[] = wdOrder.map((i) => ({ label: WEEKDAYS[i], value: s.weekdayAvg[i] === null ? null : Math.round((s.weekdayAvg[i] as number) * 10) / 10, tip: `${WEEKDAYS[i]}: Ø ${s.weekdayAvg[i] === null ? '–' : num(s.weekdayAvg[i] as number, 1)} Snus` }))
 
@@ -87,12 +86,6 @@ export function Analytics({ data }: { data: UserData }) {
       <section className="card glass">
         <h3>Gespartes Geld (kumulativ, {p.currency})</h3>
         <LineChart data={savedSeries} area color="var(--series-3)" />
-      </section>
-
-      <section className="card glass">
-        <h3>Uhrzeit-Muster (letzte 30 Tage)</h3>
-        <BarChart data={hourly} color="var(--series-7)" height={140} unit="" />
-        <p className="hint">Zeigt, wann du am häufigsten zum Snus greifst. So erkennst du deine Auslöser (Kaffee? Feierabend? Langeweile?).</p>
       </section>
 
       <section className="card glass">
