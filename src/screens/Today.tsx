@@ -71,7 +71,7 @@ export function Today({ store, data, reload, readOnly, onOpenGoals, users, meId,
       <header className="hero">
         <div>
           <p className="muted">{now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1>{readOnly ? p.display_name : `Hoi ${p.display_name || ''}`.trim()}</h1>
+          <h1>{readOnly ? p.display_name : p.display_name ? `Hi, ${p.display_name}!` : 'Hi!'}</h1>
         </div>
         <button className="game-chip glass" onClick={onOpenGoals} aria-label="Level und Serie ansehen">
           <span className="chip-streak">🔥 {g.streak}</span>
