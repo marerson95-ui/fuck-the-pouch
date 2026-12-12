@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="ai-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1330"/><stop offset="1" stop-color="#140c2e"/></linearGradient>
+<linearGradient id="ai-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e4ff"/><stop offset="1" stop-color="#8a5cff"/></linearGradient>
+<radialGradient id="ai-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#22e4ff" stop-opacity="0.28"/><stop offset="1" stop-color="#22e4ff" stop-opacity="0"/></radialGradient>
+<filter id="ai-neon" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#ai-bg)"/>
+<circle cx="256" cy="256" r="230" fill="url(#ai-glow)"/>
+<defs>
+<linearGradient id="ai-pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#f1f4fb"/><stop offset="1" stop-color="#cfd6e6"/></linearGradient>
+<radialGradient id="ai-ph" cx="0.4" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+<pattern id="ai-tex" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#b9c2d6" opacity=".55"/><circle cx="5.5" cy="5" r="0.7" fill="#b9c2d6" opacity=".4"/></pattern>
+<filter id="ai-soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#22e4ff" flood-opacity=".35"/></filter>
+</defs>
+<circle cx="256" cy="256" r="150" fill="none" stroke="rgba(120,160,255,.16)" stroke-width="30"/>
+<circle cx="256" cy="256" r="150" fill="none" stroke="url(#ai-g)" stroke-width="30" stroke-linecap="round" stroke-dasharray="942" stroke-dashoffset="330" transform="rotate(-90 256 256)" filter="url(#ai-neon)"/>
+<g transform="rotate(-18 256 256)" filter="url(#ai-soft)">
+  <!-- Beutelkörper: leicht kissenförmig -->
+  <path d="M186 212 Q256 196 326 212 Q342 256 326 300 Q256 316 186 300 Q170 256 186 212 Z" fill="url(#ai-pw)"/>
+  <path d="M186 212 Q256 196 326 212 Q342 256 326 300 Q256 316 186 300 Q170 256 186 212 Z" fill="url(#ai-tex)"/>
+  <!-- verschweisste Enden -->
+  <path d="M186 212 Q170 256 186 300 L171 302 Q154 256 171 210 Z" fill="#e6ebf5"/>
+  <path d="M326 212 Q342 256 326 300 L341 302 Q358 256 341 210 Z" fill="#e6ebf5"/>
+  <g stroke="#c3cbdc" stroke-width="2.2" stroke-linecap="round">
+    <path d="M172 222 l10 0 M167 236 l11 0 M165 250 l11 0 M165 264 l11 0 M167 278 l11 0 M171 291 l10 0"/>
+    <path d="M330 222 l10 0 M334 236 l11 0 M336 250 l11 0 M336 264 l11 0 M334 278 l11 0 M331 291 l10 0"/>
+  </g>
+  <!-- Glanzlicht -->
+  <ellipse cx="238" cy="230" rx="56" ry="15" fill="url(#ai-ph)"/>
+</g>
+</svg>
