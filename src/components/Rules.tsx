@@ -1,4 +1,3 @@
-import { MEDAL_XP } from '../lib/goals'
 import { Icon } from './Icon'
 
 /** Eine einzige Erklärung für Punkte, Medaillen und Duell, überall gleich */
@@ -24,17 +23,13 @@ export function PointsRules({ title = 'So funktionieren Punkte' }: { title?: str
             Serie: pro Tag in Folge im Ziel <b>+1, max. +10</b>
           </li>
           <li>
-            Stufe mit Gold beendet (90 % der Tage im Ziel) <b>+{MEDAL_XP.gold}</b>
-          </li>
-          <li>
-            Stufe mit Silber beendet (75 %) <b>+{MEDAL_XP.silver}</b>
-          </li>
-          <li>
-            Stufe mit Bronze beendet (50 %) <b>+{MEDAL_XP.bronze}</b>
+            <span>
+              Medaille am Ende jeder Stufe: Gold ab 90 %, Silber ab 75 %, Bronze ab 50 % der Tage im Ziel
+            </span>
           </li>
         </ul>
         <p className="hint">
-          Gewertet werden abgeschlossene Tage. Im Duell zählen die Tagespunkte von Montag bis Sonntag (ohne Medaillen-Bonus), der heutige Tag läuft vorläufig mit. Weil alles am eigenen Limit gemessen wird, ist das Duell fair, egal wie viel jemand am Anfang genommen hat.
+          Punkte zählen fürs Wochenduell, von Montag bis Sonntag; der heutige Tag läuft vorläufig mit. Medaillen bewerten, wie viele Tage einer Stufe im Ziel waren. Gewertet werden abgeschlossene Tage. Weil alles am eigenen Limit gemessen wird, ist das Duell fair, egal wie viel jemand am Anfang genommen hat.
         </p>
       </div>
     </details>

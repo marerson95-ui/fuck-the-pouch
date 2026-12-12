@@ -30,7 +30,6 @@ export function Celebrate({ userId, game }: { userId: string; game: GameState })
       return
     }
     const fresh: Item[] = []
-    if (game.level > (seen.level ?? 1)) fresh.push({ icon: 'sparkle', kind: 'level', title: `Level ${game.level}: ${game.levelName}`, text: 'Level up! Du wirst langsam unheimlich gut.' })
     for (const b of game.badges) if (b.done && !seen.badges?.includes(b.id)) fresh.push({ icon: b.icon, kind: 'badge', title: b.title, text: b.desc })
     if (fresh.length) setItems(fresh)
     save()

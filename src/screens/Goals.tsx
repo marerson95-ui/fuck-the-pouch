@@ -43,8 +43,6 @@ export function Goals({ store, data, reload, readOnly }: { store: Store; data: U
   const runningMedal = cp && cp.closedDays ? medalFor(cp.rate) : null
   const unlocked = g.badges.filter((b) => b.done)
   const ordered = [...unlocked, ...g.badges.filter((b) => !b.done).sort((a, b) => b.progress - a.progress)]
-  const xpInLevel = g.xp - g.levelFloor
-  const xpSpan = g.levelNext - g.levelFloor
 
   // Tage der laufenden Stufe (für die Punktreihe), max. 14 sichtbar
   const stageDays = cp && cp.to ? daysBetween(cp.from, cp.to) : []
@@ -187,34 +185,27 @@ export function Goals({ store, data, reload, readOnly }: { store: Store; data: U
             {unlocked.length} von {g.badges.length} Abzeichen
           </span>
         </div>
-        <div className="card level-card">
-          <div className="level">
-            <span className="level-num">{g.level}</span>
-            <div className="level-main">
-              <b>
-                Level {g.level} · {g.levelName}
-              </b>
-              <div className="bar">
-                <i style={{ width: `${(xpInLevel / xpSpan) * 100}%` }} />
-              </div>
-              <span className="faint tiny num">
-                {num(g.xp)} Punkte · noch {num(g.levelNext - g.xp)} bis Level {g.level + 1}
-              </span>
-            </div>
+        <div className="milestones">
+          <div className="ms-tile streak">
+            <span className="ms-ic">
+              <Icon name="flame" size={18} />
+            </span>
+            <b>{g.streak}</b>
+            <span>{g.streak === 1 ? 'Tag' : 'Tage'} in Folge</span>
           </div>
-          <div className="stats3">
-            <div>
-              <b className="streak">{g.streak}</b>
-              <span>Serie</span>
-            </div>
-            <div>
-              <b className="record">{g.bestStreak}</b>
-              <span>Rekord</span>
-            </div>
-            <div>
-              <b className="medals">{g.phaseStats.filter((x) => x.medal).length}</b>
-              <span>Medaillen</span>
-            </div>
+          <div className="ms-tile record">
+            <span className="ms-ic">
+              <Icon name="crown" size={18} />
+            </span>
+            <b>{g.bestStreak}</b>
+            <span>Rekord-Serie</span>
+          </div>
+          <div className="ms-tile medals">
+            <span className="ms-ic">
+              <Icon name="medal" size={18} />
+            </span>
+            <b>{g.phaseStats.filter((x) => x.medal).length}</b>
+            <span>Medaillen</span>
           </div>
         </div>
         <div className="card">
@@ -231,7 +222,7 @@ export function Goals({ store, data, reload, readOnly }: { store: Store; data: U
 
       {/* 5 · Regeln */}
       <section className="section">
-        <PointsRules title="So funktionieren Punkte und Medaillen" />
+        <PointsRules title="So funktionieren Medaillen und Punkte" />
       </section>
 
       <Sheet open={sheet === 'change'} onClose={() => setSheet('none')} title="Limit ändern">
