@@ -250,8 +250,6 @@ async function seedDemo(store: Store, profile: Profile) {
 }
 
 export function Settings({ store, data, reload, onSignOut }: { store: Store; data: UserData; reload: () => Promise<void>; onSignOut: () => void }) {
-  const [confirmDelete, setConfirmDelete] = useState('')
-  const [err, setErr] = useState<string | null>(null)
   const [seeding, setSeeding] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
   const art = store.mode === 'artifact'
@@ -266,16 +264,6 @@ export function Settings({ store, data, reload, onSignOut }: { store: Store; dat
           await reload()
         }}
       />
-      {err && <p className="note error">{err}</p>}
-
-      <div className="card glass">
-        <h3>App auf dem Startbildschirm</h3>
-        <p className="muted">
-          <b>iPhone (Safari):</b> {art ? 'Link dieser Seite in Safari öffnen, angemeldet bei Claude, dann ' : ''}Teilen-Symbol → „Zum Home-Bildschirm“.
-          <br />
-          <b>Android (Chrome):</b> Menü ⋮ → „Zum Startbildschirm hinzufügen“.
-        </p>
-      </div>
 
       <div className="card glass">
         <h3>Deine Daten</h3>
@@ -322,26 +310,6 @@ export function Settings({ store, data, reload, onSignOut }: { store: Store; dat
         )}
       </div>
 
-      <div className="card glass danger">
-        <h3>{art ? 'Meine Daten löschen' : 'Konto löschen'}</h3>
-        <p className="muted">{art ? 'Löscht dein Profil und alle Einträge endgültig. Kein Zurück, kein Undo.' : 'Löscht dein Konto und alle Einträge endgültig.'}  Zur Bestätigung „LÖSCHEN“ eintippen.</p>
-        <input value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)} placeholder="LÖSCHEN" />
-        <button
-          className="btn danger"
-          disabled={confirmDelete !== 'LÖSCHEN'}
-          onClick={async () => {
-            try {
-              await store.deleteAccount()
-              if (art) window.location.reload()
-              else onSignOut()
-            } catch (e) {
-              setErr(e instanceof Error ? e.message : String(e))
-            }
-          }}
-        >
-          Endgültig löschen
-        </button>
-      </div>
       <p className="tiny muted center">Fuck the Pouch · {store.mode === 'demo' ? 'Demo-Modus (lokal)' : art ? 'Claude-Artefakt' : 'Cloud-Modus (Supabase EU)'}</p>
     </div>
   )
