@@ -74,7 +74,7 @@ export function AdminSheet({ store, users, onClose, onDone }: { store: Store; us
             ) : (
               <p className="muted small">Löscht endgültig dein Profil, deinen Stufenplan und alle deine Snus-Einträge. Die Daten der anderen Person bleiben erhalten.</p>
             )}
-            {!owner && <p className="tiny muted">Die gesamte App kann nur der Besitzer der App zurücksetzen. Netter Versuch. 😉</p>}
+            {!owner && <p className="tiny muted">Die gesamte App kann nur der Besitzer der App zurücksetzen. Netter Versuch.</p>}
             <label className="admin-confirm">
               <span className="tiny muted">Zur Bestätigung „{WORD}“ eintippen</span>
               <input value={confirm} disabled={busy} onChange={(e) => setConfirm(e.target.value.toUpperCase())} placeholder={WORD} autoCapitalize="characters" autoComplete="off" />

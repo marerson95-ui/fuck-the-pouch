@@ -3,7 +3,7 @@ import type { UserData } from '../lib/useUserData'
 import { Analytics } from './Analytics'
 import { Health } from './Health'
 
-/** Persönlicher Fortschritt: Statistik und Gesundheit unter einem Reiter */
+/** Analytics: Statistik und Gesundheit unter einem Reiter */
 export function Progress({ data }: { data: UserData }) {
   const [view, setView] = useState<'stats' | 'health'>('stats')
   return (
@@ -19,7 +19,7 @@ export function Progress({ data }: { data: UserData }) {
           </button>
         </div>
       </div>
-      <div key={view} className="fade-in embedded">
+      <div key={view} className="fade-in">
         {view === 'stats' ? <Analytics data={data} /> : <Health data={data} />}
       </div>
     </>

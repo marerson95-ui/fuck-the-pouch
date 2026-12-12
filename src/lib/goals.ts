@@ -2,6 +2,7 @@
 import type { GoalPhase, Profile, PouchEvent } from '../types'
 import { addDays, dayKey, daysBetween, parseDay } from './date'
 import type { Stats } from './calc'
+import type { IconName } from '../components/Icon'
 
 // ---------------------------------------------------------------- Stufen
 
@@ -102,7 +103,7 @@ function dayXp(r: DayResult, streakIncl: number): number {
 
 export interface Badge {
   id: string
-  icon: string
+  icon: IconName
   title: string
   desc: string
   done: boolean
@@ -110,7 +111,7 @@ export interface Badge {
   progressLabel: string
 }
 
-function badge(id: string, icon: string, title: string, desc: string, value: number, goal: number, unit = ''): Badge {
+function badge(id: string, icon: IconName, title: string, desc: string, value: number, goal: number, unit = ''): Badge {
   const v = Math.max(0, value)
   return { id, icon, title, desc, done: v >= goal, progress: Math.min(1, goal ? v / goal : 0), progressLabel: `${Math.min(Math.floor(v), goal)}${unit} / ${goal}${unit}` }
 }
@@ -171,22 +172,22 @@ export function computeGame(p: Profile, s: Stats, events: PouchEvent[] = [], now
   const reachedZeroPlan = phases.some((ph) => ph.target === 0 && ph.from <= s.today)
   const cur = p.currency
   const badges: Badge[] = [
-    badge('first-hit', '🎯', 'Volltreffer', 'Erster Tag im Ziel', totalHits, 1),
-    badge('streak3', '🔥', 'Am Ball', '3 Tage in Folge im Ziel', best, 3, ' T'),
-    badge('streak7', '⚡', 'Wochensieger', '7 Tage in Folge im Ziel', best, 7, ' T'),
-    badge('streak14', '💎', 'Eiserner Wille', '14 Tage in Folge im Ziel', best, 14, ' T'),
-    badge('streak30', '👑', 'Monatskönig', '30 Tage in Folge im Ziel', best, 30, ' T'),
-    badge('phase1', '🪜', 'Stufe gemeistert', 'Eine Stufe mit Silber oder Gold abgeschlossen', masteredPhases, 1),
-    badge('phase3', '🏗️', 'Treppensteiger', 'Drei Stufen mit Silber oder Gold', masteredPhases, 3),
-    badge('half', '📉', 'Halbiert', '7-Tage-Schnitt halb so hoch wie vorher', Math.round(reduction * 100), 50, ' %'),
-    badge('zero1', '🌱', 'Snusfreier Tag', 'Ein ganzer Tag ohne Snus', zeroDays, 1),
-    badge('zero7', '🌳', 'Sieben Mal frei', 'Sieben snusfreie Tage', zeroDays, 7),
-    badge('pause24', '⏳', '24-Stunden-Pause', '24 Stunden ohne Snus', gapH, 24, ' h'),
-    badge('pause72', '🧭', '72-Stunden-Pause', '72 Stunden ohne Snus', gapH, 72, ' h'),
-    badge('save50', '💰', `${cur} 50 gespart`, 'Gespartes Geld seit Start', s.saved, 50),
-    badge('save200', '💵', `${cur} 200 gespart`, 'Gespartes Geld seit Start', s.saved, 200),
-    badge('save500', '🏦', `${cur} 500 gespart`, 'Gespartes Geld seit Start', s.saved, 500),
-    badge('zeroplan', '🏁', 'Ziel Null', 'Stufenplan bei 0 Snus angekommen', reachedZeroPlan ? 1 : 0, 1),
+    badge('first-hit', 'target', 'Volltreffer', 'Erster Tag im Ziel', totalHits, 1),
+    badge('streak3', 'flame', 'Am Ball', '3 Tage in Folge im Ziel', best, 3, ' T'),
+    badge('streak7', 'bolt', 'Wochensieger', '7 Tage in Folge im Ziel', best, 7, ' T'),
+    badge('streak14', 'gem', 'Eiserner Wille', '14 Tage in Folge im Ziel', best, 14, ' T'),
+    badge('streak30', 'crown', 'Monatskönig', '30 Tage in Folge im Ziel', best, 30, ' T'),
+    badge('phase1', 'stairs', 'Stufe gemeistert', 'Eine Stufe mit Silber oder Gold abgeschlossen', masteredPhases, 1),
+    badge('phase3', 'mountain', 'Treppensteiger', 'Drei Stufen mit Silber oder Gold', masteredPhases, 3),
+    badge('half', 'trendDown', 'Halbiert', '7-Tage-Schnitt halb so hoch wie vorher', Math.round(reduction * 100), 50, ' %'),
+    badge('zero1', 'seedling', 'Snusfreier Tag', 'Ein ganzer Tag ohne Snus', zeroDays, 1),
+    badge('zero7', 'tree', 'Sieben Mal frei', 'Sieben snusfreie Tage', zeroDays, 7),
+    badge('pause24', 'hourglass', '24-Stunden-Pause', '24 Stunden ohne Snus', gapH, 24, ' h'),
+    badge('pause72', 'compass', '72-Stunden-Pause', '72 Stunden ohne Snus', gapH, 72, ' h'),
+    badge('save50', 'wallet', `${cur} 50 gespart`, 'Gespartes Geld seit Start', s.saved, 50),
+    badge('save200', 'banknote', `${cur} 200 gespart`, 'Gespartes Geld seit Start', s.saved, 200),
+    badge('save500', 'bank', `${cur} 500 gespart`, 'Gespartes Geld seit Start', s.saved, 500),
+    badge('zeroplan', 'flag', 'Ziel Null', 'Stufenplan bei 0 Snus angekommen', reachedZeroPlan ? 1 : 0, 1),
   ]
   return {
     phases,

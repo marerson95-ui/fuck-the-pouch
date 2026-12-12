@@ -9,7 +9,7 @@ import type { GoalPhase, Profile } from '../types'
  * Jede Stufe dauert eine Woche, das Limit sinkt in gleichmässigen, ganzen Schritten.
  * Bereits begonnene Stufen bleiben unverändert in der Historie.
  */
-export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenplan erstellen' }: { profile: Profile; avg7: number | null; onSave: (goals: GoalPhase[]) => Promise<void>; onCancel?: () => void; title?: string }) {
+export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenplan erstellen', bare = false }: { profile: Profile; avg7: number | null; onSave: (goals: GoalPhase[]) => Promise<void>; onCancel?: () => void; title?: string; bare?: boolean }) {
   const today = dayKey(new Date())
   const hasHistory = (profile.goals?.length ?? 0) > 0
   const startDate = hasHistory ? addDays(today, 1) : today
@@ -25,15 +25,15 @@ export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenpla
   const firstCut = from > 0 ? Math.round((1 - plan[0].target / from) * 100) : 0
 
   return (
-    <div className="card glass wizard">
-      <h3>{title}</h3>
-      <p className="hint">Dein Tageslimit sinkt jede Woche ein Stück. Kleine Schritte sind leichter durchzuhalten als ein harter Schnitt.</p>
+    <div className={bare ? 'wizard' : 'card wizard'}>
+      {!bare && <h3>{title}</h3>}
+      <p className="hint">Dein Tageslimit sinkt jede Woche um einen festen Schritt, bis du am Ziel bist. Drei Angaben genügen.</p>
 
       <div className="wz-row">
         <span className="wz-label">Heute bei</span>
         <Stepper value={from} onChange={(v) => setFrom(Math.max(1, v))} suffix="pro Tag" />
       </div>
-      <p className="hint tight">{avg7 !== null ? `Dein Schnitt der letzten 7 Tage: ${num(avg7, 1)}.` : `Dein Ausgangswert: ${num(profile.baseline_per_day, 1)} pro Tag.`}</p>
+      <p className="hint tight" style={{ marginTop: 0 }}>{avg7 !== null ? `Dein Schnitt der letzten 7 Tage: ${num(avg7, 1)}.` : `Dein Ausgangswert: ${num(profile.baseline_per_day, 1)} pro Tag.`}</p>
 
       <div className="wz-row">
         <span className="wz-label">Endziel</span>
@@ -42,7 +42,7 @@ export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenpla
 
       <div className="field">
         <span>Tempo</span>
-        <div className="seg seg3">
+        <div className="seg seg3" style={{ marginBottom: 0 }}>
           {TEMPOS.map((t) => (
             <button type="button" key={t.id} className={tempo === t.id ? 'on' : ''} onClick={() => setTempo(t.id)}>
               {t.label}
@@ -66,7 +66,7 @@ export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenpla
       </div>
       <p className="plan-summary">
         {plan.length} {plan.length === 1 ? 'Stufe' : 'Stufen'} à 1 Woche · {last.target === 0 ? 'snusfrei' : `max. ${last.target} pro Tag`} ab {fmtDate(last.from)}
-        {firstCut > 35 && <span className="warn-text"> · Erste Stufe ist ein grosser Sprung ({firstCut} %). Ein ruhigeres Tempo macht’s leichter.</span>}
+        {firstCut > 35 && <span className="warn-text"> · Die erste Stufe ist ein grosser Sprung (−{firstCut} %). Ein ruhigeres Tempo macht den Einstieg leichter.</span>}
       </p>
       <button
         className="btn primary"

@@ -15,16 +15,11 @@ import { Celebrate } from './components/Celebrate'
 import { AdminSheet } from './components/AdminSheet'
 import { computeStats } from './lib/calc'
 import { computeGame } from './lib/goals'
+import { Icon, type IconName } from './components/Icon'
 
 type Tab = 'today' | 'challenge' | 'goals' | 'progress' | 'profile'
 
-const ICONS: Record<Tab, string> = {
-  today: 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2',
-  challenge: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v1a3 3 0 0 1-3 3M7 5H4v1a3 3 0 0 0 3 3',
-  goals: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
-  progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',
-}
+const ICONS: Record<Tab, IconName> = { today: 'today', challenge: 'trophy', goals: 'target', progress: 'chart', profile: 'user' }
 const LABELS: Record<Tab, string> = { today: 'Heute', challenge: 'Challenge', goals: 'Ziele', progress: 'Analytics', profile: 'Profil' }
 const TABS: Tab[] = ['today', 'challenge', 'goals', 'progress', 'profile']
 
@@ -157,7 +152,7 @@ export default function App() {
           }}
         />
       )}
-      <nav className="tabbar glass">
+      <nav className="tabbar">
         {TABS.map((t) => (
           <button
             key={t}
@@ -175,9 +170,7 @@ export default function App() {
             onPointerCancel={endHold}
             onContextMenu={(e) => t === 'profile' && e.preventDefault()}
           >
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d={ICONS[t]} />
-            </svg>
+            <Icon name={ICONS[t]} size={24} stroke={tab === t ? 2 : 1.75} />
             <span>{LABELS[t]}</span>
           </button>
         ))}
@@ -198,7 +191,7 @@ function ErrorView({ msg, onRetry, onSignOut, cloud }: { msg: string; onRetry: (
   return (
     <div className="page narrow">
       <h1>Verbindungsproblem</h1>
-      <div className="card glass">
+      <div className="card">
         <p>{msg}</p>
         {cloud && <p className="hint">Tipp: Kostenlose Supabase-Projekte pausieren nach rund 7 Tagen ohne Nutzung. Dann im Supabase-Dashboard „Resume project“ klicken.</p>}
         <button className="btn primary" onClick={onRetry}>Erneut versuchen</button>

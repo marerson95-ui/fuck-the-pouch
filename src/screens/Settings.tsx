@@ -7,6 +7,7 @@ import { DEFAULT_ONLINE, DEFAULT_RETAIL, avgCanPrice } from '../lib/price'
 import { money } from '../lib/format'
 import { VELO, VELO_PER_CAN } from '../lib/products'
 import { NumField, OTHER, ProductPicker, Req } from '../components/Fields'
+import { Icon, type IconName } from '../components/Icon'
 
 type Draft = Omit<Profile, 'baseline_per_day' | 'pouches_per_can' | 'mg_per_pouch' | 'retail_price' | 'online_price'> & {
   baseline_per_day: number | null
@@ -110,88 +111,104 @@ export function ProfileForm({ profile, onSave, submitLabel = 'Speichern', autoSa
   const preview = toProfile(p)
   return (
     <form
-      className="card glass form"
+      className="form"
       onSubmit={async (e) => {
         e.preventDefault()
         await doSave(p)
       }}
     >
-      <label>
-        <span>
-          Name <Req />
-        </span>
-        <input value={p.display_name} onChange={(e) => set('display_name', e.target.value)} maxLength={24} className={!p.display_name.trim() ? 'invalid' : ''} />
-      </label>
-      <label>
-        <span>
-          Startdatum <Req />
-        </span>
-        <input type="date" value={p.start_date} max={dayKey(new Date())} onChange={(e) => set('start_date', e.target.value)} className={!p.start_date ? 'invalid' : ''} />
-      </label>
-      <label>
-        <span>
-          Anzahl Snus pro Tag beim Start der Challenge <Req />
-        </span>
-        <NumField value={p.baseline_per_day} onChange={(n) => set('baseline_per_day', n)} invalid={!(p.baseline_per_day && p.baseline_per_day > 0)} />
-      </label>
-      <div className="price-box">
-        <span className="price-title">Produkt & Nikotin</span>
-        <ProductPicker
-          product={productSel}
-          mg={p.mg_per_pouch}
-          perCan={p.pouches_per_can}
-          showErrors
-          onChange={(prod, mg, perCan) => {
-            setProductSel(prod)
-            setSaved(false)
-            setP((o) => ({ ...o, product: prod && prod !== OTHER ? prod : '', mg_per_pouch: mg, pouches_per_can: perCan }))
-          }}
-        />
-      </div>
-      <div className="price-box">
-        <span className="price-title">Preis pro Dose</span>
-        <div className="grid2">
+      <div className="group">
+        <div className="group-title">Persönlich</div>
+        <div className="card">
           <label>
             <span>
-              Kiosk / Detailhandel (CHF) <Req />
+              Name <Req />
             </span>
-            <NumField money value={p.retail_price} onChange={(n) => set('retail_price', n)} invalid={!(p.retail_price && p.retail_price > 0)} />
+            <input value={p.display_name} onChange={(e) => set('display_name', e.target.value)} maxLength={24} className={!p.display_name.trim() ? 'invalid' : ''} />
+          </label>
+        </div>
+      </div>
+
+      <div className="group">
+        <div className="group-title">Ausgangslage</div>
+        <div className="card">
+          <label>
+            <span>
+              Startdatum <Req />
+            </span>
+            <input type="date" value={p.start_date} max={dayKey(new Date())} onChange={(e) => set('start_date', e.target.value)} className={!p.start_date ? 'invalid' : ''} />
           </label>
           <label>
             <span>
-              Online (CHF) <Req />
+              Anzahl Snus pro Tag beim Start der Challenge <Req />
             </span>
-            <NumField money value={p.online_price} onChange={(n) => set('online_price', n)} invalid={!(p.online_price && p.online_price > 0)} />
+            <NumField value={p.baseline_per_day} onChange={(n) => set('baseline_per_day', n)} invalid={!(p.baseline_per_day && p.baseline_per_day > 0)} />
           </label>
+          <p className="hint tight">Dein Konsum vor dem Start. Daraus berechnet die App, wie viel Geld und Nikotin du sparst.</p>
         </div>
-        <div className="field">
-          <span>
-            Gekauft in den letzten 12 Monaten: <b>{share} % Kiosk</b> · {100 - share} % online
-          </span>
-          <input type="range" min={0} max={100} step={5} value={share} onChange={(e) => set('retail_share_pct', Number(e.target.value))} />
-          <div className="share-ends">
-            <span>📦 nur online</span>
-            <span>nur Kiosk 🏪</span>
-          </div>
-        </div>
-        {valid && (
-          <div className="price-result">
-            Dein Ø Preis pro Dose <b>{money(avgCanPrice(preview), 'CHF')}</b>
-          </div>
-        )}
       </div>
-      <p className="hint">Der Ausgangswert ist dein Konsum vor dem Start; daraus rechnet die App gespartes Geld und vermiedene Snus aus.</p>
-      <p className="req-legend">
-        <span className="req">*</span> Pflichtfeld
-      </p>
+
+      <div className="group">
+        <div className="group-title">Produkt</div>
+        <div className="card">
+          <ProductPicker
+            product={productSel}
+            mg={p.mg_per_pouch}
+            perCan={p.pouches_per_can}
+            showErrors
+            onChange={(prod, mg, perCan) => {
+              setProductSel(prod)
+              setSaved(false)
+              setP((o) => ({ ...o, product: prod && prod !== OTHER ? prod : '', mg_per_pouch: mg, pouches_per_can: perCan }))
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="group">
+        <div className="group-title">Preis pro Dose</div>
+        <div className="card">
+          <div className="grid2">
+            <label>
+              <span>
+                Kiosk (CHF) <Req />
+              </span>
+              <NumField money value={p.retail_price} onChange={(n) => set('retail_price', n)} invalid={!(p.retail_price && p.retail_price > 0)} />
+            </label>
+            <label>
+              <span>
+                Online (CHF) <Req />
+              </span>
+              <NumField money value={p.online_price} onChange={(n) => set('online_price', n)} invalid={!(p.online_price && p.online_price > 0)} />
+            </label>
+          </div>
+          <div className="field" style={{ marginTop: 16 }}>
+            <span>Gekauft in den letzten 12 Monaten</span>
+            <span className="share-val">
+              {share} % Kiosk · {100 - share} % online
+            </span>
+            <input type="range" min={0} max={100} step={5} value={share} onChange={(e) => set('retail_share_pct', Number(e.target.value))} />
+            <div className="share-ends">
+              <span>nur online</span>
+              <span>nur Kiosk</span>
+            </div>
+          </div>
+          {valid && (
+            <div className="price-result">
+              Dein Ø Preis pro Dose <b>{money(avgCanPrice(preview), 'CHF')}</b>
+            </div>
+          )}
+        </div>
+      </div>
+
       {saveErr && <p className="note error">Speichern fehlgeschlagen: {saveErr}</p>}
       {autoSave ? (
         <p className={`autosave ${saveErr || !valid ? 'err' : ''}`}>
-          {!valid ? 'Füll bitte alle Pflichtfelder aus, dann speichern wir' : busy ? 'Speichert …' : saveErr ? 'Nicht gespeichert' : saved ? '✓ Änderungen gespeichert' : 'Änderungen werden automatisch gespeichert'}
+          {!valid ? 'Bitte alle Pflichtfelder (*) ausfüllen, dann wird gespeichert.' : busy ? 'Speichert …' : saveErr ? 'Nicht gespeichert' : saved ? 'Gespeichert' : 'Änderungen werden automatisch gespeichert.'}
         </p>
       ) : (
         <button className="btn primary" disabled={busy || !valid}>
-          {busy ? 'Speichern …' : saved ? '✓ Gespeichert' : submitLabel}
+          {busy ? 'Speichern …' : saved ? 'Gespeichert' : submitLabel}
         </button>
       )}
     </form>
@@ -246,65 +263,92 @@ async function seedDemo(store: Store, profile: Profile) {
   }
 }
 
+const PRIVACY: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'pin', title: 'Gespeichert in Zürich', text: 'Datenbank von Supabase in der Schweiz.' },
+  { icon: 'lock', title: 'Verschlüsselt', text: 'Bei der Übertragung (TLS) und bei der Speicherung (AES-256). Passwörter nur als Hash.' },
+  { icon: 'shield', title: 'Zertifiziert', text: 'Supabase: SOC 2 Typ 2, ISO 27001, DSGVO-konform.' },
+  { icon: 'users', title: 'Nur ihr zwei', text: 'Nur freigeschaltete Konten sehen Daten. Ändern kann jede Person nur ihre eigenen.' },
+  { icon: 'eyeOff', title: 'Kein Tracking', text: 'Keine Werbung, keine Analyse-Tools, kein Verkauf von Daten.' },
+]
+
 export function Settings({ store, data, reload, onSignOut }: { store: Store; data: UserData; reload: () => Promise<void>; onSignOut: () => void }) {
   const [seeding, setSeeding] = useState(false)
   const art = store.mode === 'artifact'
+  const p = data.profile
   return (
     <div className="page">
-      <h1>Profil</h1>
+      <header className="profile-head">
+        <span className="avatar">{(p.display_name || '?').slice(0, 1).toUpperCase()}</span>
+        <div>
+          <h1>{p.display_name || 'Profil'}</h1>
+          <p className="small muted">Dabei seit {new Date(p.start_date).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        </div>
+      </header>
+
       <ProfileForm
-        profile={data.profile}
+        profile={p}
         autoSave
-        onSave={async (p) => {
-          await store.updateProfile(p)
+        onSave={async (np) => {
+          await store.updateProfile(np)
           await reload()
         }}
       />
 
-      <div className="card glass">
-        <h3>Datenschutz</h3>
-        {art && <p className="tiny muted">Vorschau: Testdaten liegen hier bei Claude (Anthropic). Die Angaben unten gelten für die echte App.</p>}
-        {(
-          <ul className="privacy-list muted">
-            <li>
-              <b>Wo:</b> in einer Datenbank in Zürich, Schweiz (Anbieter: Supabase).
-            </li>
-            <li>
-              <b>Schutz:</b> verschlüsselt bei der Übertragung (TLS) und bei der Speicherung (AES-256). Dein Passwort wird nur als Hash gespeichert, niemand kann es lesen.
-            </li>
-            <li>
-              <b>Standards:</b> Supabase ist nach SOC 2 Typ 2 und ISO 27001 zertifiziert und arbeitet DSGVO-konform.
-            </li>
-            <li>
-              <b>Wer sieht was:</b> nur freigeschaltete Konten, also du und dein Challenge-Partner. Ändern kannst nur du deine eigenen Daten.
-            </li>
-            <li>
-              <b>Kein Tracking:</b> keine Werbung, keine Analyse-Tools, kein Verkauf von Daten.
-            </li>
+      <div className="group">
+        <div className="group-title">Datenschutz</div>
+        <div className="card flush">
+          <ul className="list">
+            {PRIVACY.map((x) => (
+              <li key={x.title} className="list-row">
+                <span className="lr-icon">
+                  <Icon name={x.icon} size={17} />
+                </span>
+                <div className="lr-main">
+                  <span className="lr-title">{x.title}</span>
+                  <span className="lr-sub">{x.text}</span>
+                </div>
+              </li>
+            ))}
           </ul>
-        )}
-        {store.mode === 'demo' && (
-          <button
-            className="btn"
-            disabled={seeding}
-            onClick={async () => {
-              setSeeding(true)
-              await seedDemo(store, data.profile)
-              await reload()
-              setSeeding(false)
-            }}
-          >
-            {seeding ? 'Erzeuge …' : 'Simulierte Beispieldaten erzeugen (nur Demo)'}
-          </button>
-        )}
-        {!art && (
-          <button className="btn" onClick={onSignOut}>
-            Abmelden
-          </button>
-        )}
+        </div>
+        {art && <p className="hint tight" style={{ margin: '8px 6px 0' }}>Vorschau: Testdaten liegen hier bei Claude (Anthropic). Die Angaben gelten für die echte App.</p>}
       </div>
 
-      <p className="tiny muted center">Fuck the Pouch · {store.mode === 'demo' ? 'Demo-Modus (lokal)' : art ? 'Claude-Artefakt' : 'Cloud-Modus (Supabase EU)'}</p>
+      {(store.mode === 'demo' || !art) && (
+        <div className="group">
+          <div className="group-title">Konto</div>
+          <div className="card flush">
+            {store.mode === 'demo' && (
+              <button
+                className="list-row"
+                disabled={seeding}
+                onClick={async () => {
+                  setSeeding(true)
+                  await seedDemo(store, p)
+                  await reload()
+                  setSeeding(false)
+                }}
+              >
+                <span className="lr-icon">
+                  <Icon name="sparkle" size={17} />
+                </span>
+                <span className="lr-main lr-title">{seeding ? 'Erzeuge …' : 'Beispieldaten erzeugen (Demo)'}</span>
+              </button>
+            )}
+            {!art && (
+              <button className="list-row" onClick={onSignOut}>
+                <span className="lr-icon">
+                  <Icon name="logout" size={17} />
+                </span>
+                <span className="lr-main lr-title">Abmelden</span>
+                <Icon name="chevronRight" size={18} className="lr-chev" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <p className="footer">Fuck the Pouch{art ? ' · Vorschau' : ''}</p>
     </div>
   )
 }

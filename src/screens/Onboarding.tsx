@@ -7,6 +7,7 @@ import { PlanWizard } from '../components/PlanWizard'
 import { DEFAULT_ONLINE, DEFAULT_RETAIL } from '../lib/price'
 import { baselineFacts } from '../lib/baselineFacts'
 import appIcon from '../assets/app-icon.svg?raw'
+import { Icon } from '../components/Icon'
 
 type Step = 'welcome' | 'name' | 'product' | 'habit' | 'price' | 'start' | 'plan'
 const FLOW: Step[] = ['name', 'product', 'habit', 'price']
@@ -129,21 +130,27 @@ export function Onboarding({ profile, onFinish }: { profile: Profile; onFinish: 
         <p className="ob-lead">Dein Begleiter, um Schritt für Schritt runterzukommen. Zu zweit, mit Punkten und einer Prise Ehrgeiz.</p>
         <ul className="ob-features">
           <li>
-            <span className="ob-ic">＋</span>
+            <span className="ob-ic">
+              <Icon name="plus" size={20} />
+            </span>
             <div>
               <b>Ein Tipp pro Snus</b>
               <span>Mehr musst du nie erfassen. Versprochen.</span>
             </div>
           </li>
           <li>
-            <span className="ob-ic">▤</span>
+            <span className="ob-ic">
+              <Icon name="stairs" size={20} />
+            </span>
             <div>
               <b>Dein Tempo</b>
               <span>Erst ein Ziel oder gleich ein Stufenplan. Du entscheidest.</span>
             </div>
           </li>
           <li>
-            <span className="ob-ic">⚔</span>
+            <span className="ob-ic">
+              <Icon name="users" size={20} />
+            </span>
             <div>
               <b>Zu zweit</b>
               <span>Wochenduell mit deinem Challenge-Partner. Verlieren verboten.</span>
@@ -179,7 +186,6 @@ export function Onboarding({ profile, onFinish }: { profile: Profile; onFinish: 
           <div className="ob-big">
             <span className="ob-big-row">
               <span className="grad-text">{money(cost, built.currency)}</span>
-              <span className="ob-burn" role="img" aria-label="verbranntes Geld">🔥</span>
             </span>
             <small>pro Jahr, einfach verpufft</small>
           </div>
@@ -203,7 +209,7 @@ export function Onboarding({ profile, onFinish }: { profile: Profile; onFinish: 
           {baselineFacts(built.baseline_per_day, built.mg_per_pouch, cost).map((f) => (
             <li key={f.title} className="glass">
               <span className="ob-fact-ic" aria-hidden>
-                {f.icon}
+                <Icon name={f.icon} size={17} />
               </span>
               <div>
                 <b>{f.title}</b>
@@ -262,7 +268,7 @@ export function Onboarding({ profile, onFinish }: { profile: Profile; onFinish: 
               }
             }}
           >
-            {busy ? 'Speichert …' : mode === 'plan' ? 'Weiter zum Stufenplan' : mode === 'goal' ? 'Los geht’s 🚀' : 'Bitte wählen'}
+            {busy ? 'Speichert …' : mode === 'plan' ? 'Weiter zum Stufenplan' : mode === 'goal' ? 'Los geht’s' : 'Bitte wählen'}
           </button>
         </div>
       </div>
@@ -345,7 +351,7 @@ export function Onboarding({ profile, onFinish }: { profile: Profile; onFinish: 
             <div className="price-pair">
               <label className="price-card glass">
                 <span className="price-card-ic" aria-hidden>
-                  🏪
+                  <Icon name="store" size={20} />
                 </span>
                 <span className="price-card-t">
                   Kiosk / Detailhandel <Req />
@@ -354,7 +360,7 @@ export function Onboarding({ profile, onFinish }: { profile: Profile; onFinish: 
               </label>
               <label className="price-card glass">
                 <span className="price-card-ic" aria-hidden>
-                  📦
+                  <Icon name="box" size={20} />
                 </span>
                 <span className="price-card-t">
                   Online <Req />
@@ -380,8 +386,8 @@ export function Onboarding({ profile, onFinish }: { profile: Profile; onFinish: 
                 onKeyUp={(e) => set({ share: Number((e.target as HTMLInputElement).value) })}
               />
               <div className="share-ends">
-                <span>📦 nur online</span>
-                <span>nur Kiosk 🏪</span>
+                <span>nur online</span>
+                <span>nur Kiosk</span>
               </div>
             </div>
             {valid && (
@@ -413,7 +419,7 @@ function ObHeader({ onBack, label, progress }: { onBack: () => void; label: stri
   return (
     <div className="ob-head">
       <button type="button" className="ob-back" onClick={onBack} aria-label="Zurück">
-        ‹
+        <Icon name="chevronLeft" size={20} />
       </button>
       <div className="ob-head-mid">
         <span>{label}</span>

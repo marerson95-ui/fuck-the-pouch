@@ -4,6 +4,7 @@ export interface Datum {
   label: string
   value: number | null
   tip?: string
+  color?: string
 }
 
 export interface RefLine {
@@ -83,7 +84,7 @@ export function BarChart({ data, refs = [], steps, height = 170, color = 'var(--
           const path = h > 0 ? `M${xL},${PAD.t + ih} V${top + r} Q${xL},${top} ${xL + r},${top} H${xL + bw - r} Q${xL + bw},${top} ${xL + bw},${top + r} V${PAD.t + ih} Z` : ''
           return (
             <g key={i}>
-              {path && <path d={path} fill={color} opacity={idx === null || idx === i ? 1 : 0.45} />}
+              {path && <path d={path} fill={d.color ?? color} opacity={idx === null || idx === i ? 1 : 0.45} />}
               {i % labelEvery === 0 && (
                 <text x={cx} y={height - 6} className="axis" textAnchor="middle">
                   {d.label}
@@ -173,33 +174,35 @@ export function LineChart({ data, height = 160, color = 'var(--series-1)', minY,
 }
 
 /** Fortschrittsring */
-export function Ring({ value, max, size = 210, children }: { value: number; max: number; size?: number; children?: React.ReactNode }) {
-  const r = size / 2 - 14
+export function Ring({ value, max, size = 220, stroke = 12, tone = 'brand', children }: { value: number; max: number; size?: number; stroke?: number; tone?: 'brand' | 'warn' | 'bad'; children?: React.ReactNode }) {
+  const r = size / 2 - stroke
   const c = 2 * Math.PI * r
   const f = max > 0 ? Math.min(1, value / max) : value > 0 ? 1 : 0
-  const over = max >= 0 && value > max
+  const col = tone === 'bad' ? 'var(--bad)' : tone === 'warn' ? 'var(--warn)' : 'url(#ringGrad)'
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`}>
         <defs>
           <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#22e4ff" />
-            <stop offset="1" stopColor="#8a5cff" />
+            <stop offset="0" stopColor="#3fe0f2" />
+            <stop offset="1" stopColor="#8c6dff" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} className="ring-track" strokeWidth={14} fill="none" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={14}
-          stroke={over ? 'var(--status-serious)' : 'url(#ringGrad)'}
-          strokeLinecap="round"
-          strokeDasharray={`${c * f} ${c}`}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: 'stroke-dasharray .5s ease' }}
-        />
+        <circle cx={size / 2} cy={size / 2} r={r} className="ring-track" strokeWidth={stroke} fill="none" />
+        {f > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            strokeWidth={stroke}
+            stroke={col}
+            strokeLinecap="round"
+            strokeDasharray={`${c * f} ${c}`}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            style={{ transition: 'stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)' }}
+          />
+        )}
       </svg>
       <div className="ring-center">{children}</div>
     </div>

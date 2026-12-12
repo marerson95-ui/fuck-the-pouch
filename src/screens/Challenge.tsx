@@ -1,35 +1,31 @@
 import { useMemo } from 'react'
-import { MultiLine } from '../components/Charts'
+import { Icon } from '../components/Icon'
+import { PointsRules } from '../components/Rules'
 import { buildPlayers, weekStart, weekWins, type Player } from '../lib/challenge'
-import { addDays, fmtDayShort, fmtDuration, parseDay } from '../lib/date'
-import { money, num } from '../lib/format'
+import { WEEKDAYS, addDays, fmtDayShort, parseDay } from '../lib/date'
+import { num } from '../lib/format'
 import type { UserData } from '../lib/useUserData'
+
+const gapFmt = (h: number) => (h >= 24 ? `${Math.floor(h / 24)} T ${Math.floor(h % 24)} h` : h >= 1 ? `${Math.floor(h)} h ${Math.floor((h % 1) * 60)} min` : `${Math.floor(h * 60)} min`)
 
 interface Metric {
   label: string
-  hint?: string
   value: (p: Player) => number | null
   fmt: (p: Player) => string
-  better: 'high' | 'low' | null // null = nur Info, kein Punkt
 }
 
+/** Nur faire Vergleiche: alles misst sich am eigenen Limit oder Ausgangswert */
 const METRICS: Metric[] = [
-  { label: 'Ziel erreicht (7 Tage)', value: (p) => p.g.hitRate7, fmt: (p) => (p.g.hitRate7 === null ? '–' : `${Math.round(p.g.hitRate7 * 100)} %`), better: 'high' },
-  { label: 'Weniger als vorher', hint: 'Ø 7 Tage vs. Ausgangswert', value: (p) => p.s.reductionPct, fmt: (p) => (p.s.reductionPct === null ? '–' : `${num(p.s.reductionPct)} %`), better: 'high' },
-  { label: 'Aktuelle Serie', value: (p) => p.g.streak, fmt: (p) => `${p.g.streak} T`, better: 'high' },
-  { label: 'Beste Serie', value: (p) => p.g.bestStreak, fmt: (p) => `${p.g.bestStreak} T`, better: 'high' },
-  { label: 'Längste Pause', value: (p) => p.gapH, fmt: (p) => fmtDuration(p.gapH * 3600000), better: 'high' },
-  { label: 'Level · Punkte total', value: (p) => p.g.xp, fmt: (p) => `${p.g.level} · ${num(p.g.xp)}`, better: 'high' },
-  { label: 'Abzeichen', value: (p) => p.g.badges.filter((b) => b.done).length, fmt: (p) => `${p.g.badges.filter((b) => b.done).length}/${p.g.badges.length}`, better: 'high' },
-  { label: 'Geld gespart', hint: 'abhängig vom Ausgangswert', value: (p) => p.s.saved, fmt: (p) => money(p.s.saved, p.data.profile.currency), better: null },
-  { label: 'Ø Snus pro Tag (7 Tage)', hint: 'abhängig vom Ausgangswert', value: (p) => p.s.avg7, fmt: (p) => (p.s.avg7 === null ? '–' : num(p.s.avg7, 1)), better: null },
+  { label: 'Tage im Ziel (7 Tage)', value: (p) => p.g.hitRate7, fmt: (p) => (p.g.hitRate7 === null ? '–' : `${Math.round(p.g.hitRate7 * 100)} %`) },
+  { label: 'Weniger als vor dem Start', value: (p) => p.s.reductionPct, fmt: (p) => (p.s.reductionPct === null ? '–' : `${num(p.s.reductionPct)} %`) },
+  { label: 'Aktuelle Serie', value: (p) => p.g.streak, fmt: (p) => `${p.g.streak} T` },
+  { label: 'Längste Pause', value: (p) => p.gapH, fmt: (p) => gapFmt(p.gapH) },
 ]
 
 function winnerOf(m: Metric, players: Player[]): string | null {
-  if (!m.better) return null
   const vals = players.map((p) => ({ id: p.id, v: m.value(p) })).filter((x) => x.v !== null) as { id: string; v: number }[]
   if (vals.length < 2) return null
-  const best = m.better === 'high' ? Math.max(...vals.map((x) => x.v)) : Math.min(...vals.map((x) => x.v))
+  const best = Math.max(...vals.map((x) => x.v))
   const top = vals.filter((x) => Math.abs(x.v - best) < 1e-9)
   return top.length === 1 ? top[0].id : null
 }
@@ -38,25 +34,27 @@ export function Challenge({ users, meId }: { users: UserData[] | null; meId: str
   const players = useMemo(() => (users ? buildPlayers(users, meId) : []), [users, meId])
   const wins = useMemo(() => weekWins(players), [players])
 
-  if (!users) return <div className="splash inline"><div className="loader" /></div>
+  if (!users)
+    return (
+      <div className="splash inline">
+        <div className="loader" />
+      </div>
+    )
   if (players.length < 2)
     return (
       <div className="page">
         <h1>Challenge</h1>
-        <section className="card glass cta">
-          <h3>Dein Gegner kneift noch</h3>
-          <p className="muted">Sobald die zweite Person die App geöffnet und eingerichtet hat, startet hier automatisch das Duell.</p>
-          <ol className="howto">
-            <li>
-              <b>Einladen:</b> Der Besitzer der App teilt diese Seite über das Teilen-Menü von Claude mit der zweiten Person (Rolle „Bearbeiter“).
-            </li>
-            <li>
-              <b>Öffnen:</b> Die zweite Person öffnet den Link, mit ihrem eigenen Claude-Konto angemeldet, und legt ihn auf den Startbildschirm.
-            </li>
-            <li>
-              <b>Einrichten:</b> Nach ihrer kurzen Einrichtung erscheinen beide hier im Wochenduell.
-            </li>
-          </ol>
+        <section className="card cta-card">
+          <span className="lr-icon accent">
+            <Icon name="users" size={18} />
+          </span>
+          <div className="lr-main">
+            <span className="lr-title">Dein Gegner kneift noch</span>
+            <p>Sobald die zweite Person eingerichtet und freigeschaltet ist, startet hier automatisch das Wochenduell. Bis dahin: Punkte sammeln, die zählen ab Montag.</p>
+          </div>
+        </section>
+        <section className="section">
+          <PointsRules title="So funktioniert das Duell" />
         </section>
       </div>
     )
@@ -67,161 +65,155 @@ export function Challenge({ users, meId }: { users: UserData[] | null; meId: str
   const lead = a.weekPoints === b.weekPoints ? null : a.weekPoints > b.weekPoints ? a : b
   const diff = Math.abs(a.weekPoints - b.weekPoints)
   const wd = (parseDay(today).getDay() + 6) % 7 // 0 = Montag
-
-  // Punkte pro Tag, letzte 14 Tage
-  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13))
-  const series = players.map((p) => ({
-    name: p.name,
-    color: p.color,
-    values: days.map((d) => (d === today ? p.g.todayXp : d < p.data.profile.start_date ? null : (p.g.xpByDay[d] ?? 0))),
-  }))
-
-  let scoreA = 0
-  let scoreB = 0
-  const rows = METRICS.map((m) => {
-    const w = winnerOf(m, players)
-    if (w === a.id) scoreA++
-    if (w === b.id) scoreB++
-    return { m, w }
-  })
+  const daysLeft = 6 - wd
+  const week = Array.from({ length: 7 }, (_, i) => addDays(mon, i))
+  const tot = a.weekPoints + b.weekPoints
 
   return (
     <div className="page">
       <h1>Challenge</h1>
 
-      {/* Wochen-Scoreboard */}
-      <section className="card glass scoreboard">
-        <p className="sb-week">
-          Woche {fmtDayShort(mon)} – {fmtDayShort(addDays(mon, 6))} · noch {6 - wd} {6 - wd === 1 ? 'Tag' : 'Tage'}
+      {/* Wochenstand */}
+      <section className="card score">
+        <p className="score-week">
+          Woche {fmtDayShort(mon)} – {fmtDayShort(addDays(mon, 6))} · {daysLeft === 0 ? 'letzter Tag' : `noch ${daysLeft} ${daysLeft === 1 ? 'Tag' : 'Tage'}`}
         </p>
-        <div className="sb-row">
-          <PlayerHead p={a} leader={lead?.id === a.id} />
-          <div className="sb-vs">VS</div>
-          <PlayerHead p={b} leader={lead?.id === b.id} />
+        <div className="score-grid">
+          <PlayerCol p={a} leader={lead?.id === a.id} />
+          <span className="score-vs">VS</span>
+          <PlayerCol p={b} leader={lead?.id === b.id} />
         </div>
-        <div className="sb-bar">
-          <i style={{ width: `${a.weekPoints + b.weekPoints ? (a.weekPoints / (a.weekPoints + b.weekPoints)) * 100 : 50}%`, background: a.color }} />
+        <div className="splitbar">
+          <i style={{ width: `${tot ? (a.weekPoints / tot) * 100 : 50}%`, background: a.color }} />
           <i style={{ flex: 1, background: b.color }} />
         </div>
-        <p className="sb-lead">{lead ? `${lead.isMe ? 'Du führst' : `${lead.name} führt`} mit ${diff} ${diff === 1 ? 'Punkt' : 'Punkten'}${lead.isMe ? '. Läuft bei dir!' : '. Zeit für ein Comeback!'}` : 'Gleichstand. Alles offen!'}</p>
-        <p className="tiny muted center">
-          Wochensiege {wins[a.id]} : {wins[b.id]} · Punkte inkl. heute (vorläufig)
+        <p className="score-msg">{lead ? `${lead.isMe ? 'Du führst' : `${lead.name} führt`} mit ${diff} ${diff === 1 ? 'Punkt' : 'Punkten'}${lead.isMe ? '. Läuft bei dir.' : '. Zeit für ein Comeback.'}` : 'Gleichstand. Alles offen.'}</p>
+        <p className="score-season">
+          <Icon name="trophy" size={14} /> Wochensiege {a.name} {wins[a.id]} : {wins[b.id]} {b.name}
         </p>
       </section>
 
-      {/* Heute */}
-      <section className="card glass">
-        <h3>Heute</h3>
-        <div className="today-duel">
-          {players.map((p) => {
-            const t = p.g.todayTarget
-            const over = p.s.todayCount > t
-            return (
-              <div key={p.id} className="td-col">
-                <span className="td-name">
-                  <i className="dot" style={{ background: p.color }} /> {p.name}
-                </span>
-                <b className={over ? 'over' : ''}>
-                  {p.s.todayCount}
-                  <small> / max. {num(t, t % 1 ? 1 : 0)}</small>
-                </b>
-                <div className="bar">
-                  <i style={{ width: `${Math.min(100, t ? (p.s.todayCount / t) * 100 : p.s.todayCount ? 100 : 0)}%`, background: over ? 'var(--status-serious)' : p.color }} />
-                </div>
-                <span className="tiny muted">{over ? 'über dem Ziel' : `noch ${num(t - p.s.todayCount, 0)} übrig`}</span>
-              </div>
-            )
-          })}
+      {/* Diese Woche Tag für Tag */}
+      <section className="section">
+        <div className="section-head">
+          <h2>Diese Woche</h2>
+          <span className="faint small">Punkte pro Tag</span>
         </div>
-      </section>
-
-      {/* Gegenüberstellung */}
-      <section className="card glass">
-        <div className="card-head">
-          <h3>Direktvergleich</h3>
-          <span className="pill">
-            {scoreA} : {scoreB}
-          </span>
-        </div>
-        <div className="cmp-head">
-          <span style={{ color: a.color }}>{a.name}</span>
-          <span />
-          <span style={{ color: b.color }}>{b.name}</span>
-        </div>
-        <ul className="cmp">
-          {rows.map(({ m, w }) => (
-            <li key={m.label} className={m.better ? '' : 'info'}>
-              <span className={`cmp-v left ${w === a.id ? 'win' : ''}`}>
-                {w === a.id && <span className="crown">👑</span>}
-                {m.fmt(a)}
-              </span>
-              <span className="cmp-l">
-                {m.label}
-                {m.hint && <small>{m.hint}</small>}
-              </span>
-              <span className={`cmp-v right ${w === b.id ? 'win' : ''}`}>
-                {m.fmt(b)}
-                {w === b.id && <span className="crown">👑</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="hint">Fair Play: Kronen gibt es nur für Werte, die sich am eigenen Ziel oder Ausgangswert messen. Geld und Ø Snus hängen vom Startkonsum ab und dienen nur zur Info.</p>
-      </section>
-
-      {/* Zielerreichung */}
-      <section className="card glass">
-        <h3>Ziel erreicht – letzte 14 Tage</h3>
-        <div className="strips">
-          {players.map((p) => (
-            <div key={p.id} className="strip">
-              <span className="strip-name">{p.name}</span>
-              <div className="strip-cells">
-                {days.map((d) => {
-                  const r = p.g.results.find((x) => x.day === d)
-                  const cls = d === today ? 'today' : r ? (r.hit ? 'hit' : 'miss') : 'off'
-                  return (
-                    <span key={d} className={`cal-c ${cls}`} title={r ? `${fmtDayShort(d)}: ${r.count} von max. ${r.target}` : fmtDayShort(d)}>
-                      {r ? (r.hit ? '✓' : '✕') : ''}
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Punkte-Verlauf */}
-      <section className="card glass">
-        <h3>Punkte pro Tag</h3>
-        <MultiLine labels={days.map(fmtDayShort)} series={series} unit=" P" />
-        <div className="legend">
-          {players.map((p) => (
-            <span key={p.id}>
-              <i style={{ background: p.color }} /> {p.name}
+        <div className="card">
+          <table className="week-table">
+            <thead>
+              <tr>
+                <th />
+                {week.map((d) => (
+                  <th key={d}>{WEEKDAYS[parseDay(d).getDay()]}</th>
+                ))}
+                <th className="total">Σ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {players.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <i className="dot" style={{ background: p.color, marginRight: 6 }} />
+                    {p.name}
+                  </td>
+                  {week.map((d) => {
+                    if (d > today || d < p.data.profile.start_date)
+                      return (
+                        <td key={d}>
+                          <span className="wk" />
+                        </td>
+                      )
+                    if (d === today)
+                      return (
+                        <td key={d}>
+                          <span className={`wk live ${p.g.todayHit ? '' : 'miss'}`} title="heute, vorläufig">
+                            {p.g.todayXp}
+                          </span>
+                        </td>
+                      )
+                    const r = p.g.results.find((x) => x.day === d)
+                    return (
+                      <td key={d}>
+                        <span className={`wk ${r ? (r.hit ? 'hit' : 'miss') : ''}`} title={r ? `${r.count} von max. ${r.target}` : ''}>
+                          {p.g.xpByDay[d] ?? 0}
+                        </span>
+                      </td>
+                    )
+                  })}
+                  <td className="total">{p.weekPoints}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="legend">
+            <span>
+              <i className="sw-hit" /> im Ziel
             </span>
-          ))}
+            <span>
+              <i className="sw-miss" /> über dem Limit
+            </span>
+            <span>
+              <i className="sw-today" /> heute, vorläufig
+            </span>
+          </div>
         </div>
+      </section>
+
+      {/* Vergleich */}
+      <section className="section">
+        <div className="section-head">
+          <h2>Im Vergleich</h2>
+        </div>
+        <div className="card">
+          <div className="cmp-head">
+            <span style={{ color: a.color }}>{a.name}</span>
+            <span />
+            <span style={{ color: b.color }}>{b.name}</span>
+          </div>
+          <ul className="cmp">
+            {METRICS.map((m) => {
+              const w = winnerOf(m, players)
+              return (
+                <li key={m.label}>
+                  <span className={`cmp-v left ${w === a.id ? 'win' : ''}`}>{m.fmt(a)}</span>
+                  <span className="cmp-l">{m.label}</span>
+                  <span className={`cmp-v right ${w === b.id ? 'win' : ''}`}>{m.fmt(b)}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="hint">Verglichen wird nur, was sich am eigenen Limit oder Ausgangswert misst. Geld und absolute Mengen hängen vom Startkonsum ab und stehen deshalb nur im eigenen Analytics.</p>
+        </div>
+      </section>
+
+      <section className="section">
+        <PointsRules title="So funktioniert das Duell" />
       </section>
     </div>
   )
 }
 
-function PlayerHead({ p, leader }: { p: Player; leader: boolean }) {
+function PlayerCol({ p, leader }: { p: Player; leader: boolean }) {
+  const t = p.g.todayTarget
+  const over = p.s.todayCount > t
   return (
-    <div className={`sb-player ${leader ? 'lead' : ''}`}>
-      <div className="avatar" style={{ borderColor: p.color, boxShadow: leader ? `0 0 24px ${p.color}` : undefined }}>
-        {leader && <span className="avatar-crown">👑</span>}
-        <span style={{ color: p.color }}>{p.initial}</span>
+    <div className="score-player">
+      <div className="avatar" style={{ background: p.color }}>
+        {p.initial}
+        {leader && (
+          <span className="lead-mark" aria-label="führt">
+            <Icon name="crown" size={12} stroke={2.2} />
+          </span>
+        )}
       </div>
-      <span className="sb-name">
+      <span className="score-name">
         {p.name}
         {p.isMe && <small> (du)</small>}
       </span>
-      <b className="sb-points">{num(p.weekPoints)}</b>
-      <span className="tiny muted">
-        🔥 {p.g.streak} · Lvl {p.g.level}
+      <b className="score-pts">{num(p.weekPoints)}</b>
+      <span className={`score-today ${over ? 'over' : ''}`}>
+        heute {p.s.todayCount} / {t === 0 ? '0' : num(t, t % 1 ? 1 : 0)}
       </span>
     </div>
   )

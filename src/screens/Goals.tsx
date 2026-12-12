@@ -1,34 +1,36 @@
 import { useMemo, useState } from 'react'
+import { Icon } from '../components/Icon'
+import { Medal } from '../components/Medal'
 import { PlanWizard, Stepper } from '../components/PlanWizard'
+import { PointsRules } from '../components/Rules'
+import { Sheet } from '../components/Sheet'
 import { computeStats } from '../lib/calc'
-import { WEEKDAYS, addDays, dayKey, parseDay } from '../lib/date'
-import { MEDAL_LABEL, MEDAL_XP, computeGame, fmtDate, getPhases, medalFor, mergePlan, type PhaseStat } from '../lib/goals'
+import { WEEKDAYS, addDays, dayKey, daysBetween, parseDay } from '../lib/date'
+import { MEDAL_LABEL, computeGame, fmtDate, getPhases, medalFor, mergePlan, type Badge, type PhaseStat } from '../lib/goals'
 import { num } from '../lib/format'
 import type { Store } from '../lib/store'
 import type { UserData } from '../lib/useUserData'
 import type { GoalPhase } from '../types'
 
-const MEDAL_ICON = { gold: '🥇', silver: '🥈', bronze: '🥉' } as const
 const limitText = (t: number) => (t === 0 ? 'snusfrei' : `max. ${num(t, t % 1 ? 1 : 0)}`)
 
 /**
- * Ziele – Aufbau nach Wichtigkeit:
- * 1. Heute (das Einzige, worauf es jetzt ankommt)  2. Dein Weg (Stufen + Medaillen)
- * 3. Kalender  4. Level, Serie, Abzeichen  5. Regeln
+ * Ziele = der Weg. „Heute“ zeigt den Tag, hier geht es um Stufe, Verlauf und Erfolge.
+ * 1. Aktuelle Stufe  2. Dein Weg  3. Kalender  4. Erfolge  5. Regeln
  */
 export function Goals({ store, data, reload, readOnly }: { store: Store; data: UserData; reload: () => Promise<void>; readOnly: boolean }) {
   const p = data.profile
   const s = useMemo(() => computeStats(p, data.events), [p, data.events])
   const g = useMemo(() => computeGame(p, s, data.events), [p, s, data.events])
-  const [mode, setMode] = useState<'none' | 'wizard' | 'change'>('none')
-  const [showAllBadges, setShowAllBadges] = useState(false)
+  const [sheet, setSheet] = useState<'none' | 'wizard' | 'change'>('none')
+  const [badge, setBadge] = useState<Badge | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
   async function saveGoals(goals: GoalPhase[]) {
     try {
       const cur = goals.filter((x) => x.from <= s.today).pop() ?? goals[0]
       await store.updateProfile({ ...p, goals, target_per_day: cur?.target ?? p.target_per_day })
-      setMode('none')
+      setSheet('none')
       await reload()
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
@@ -38,231 +40,293 @@ export function Goals({ store, data, reload, readOnly }: { store: Store; data: U
   const cp = g.currentPhase
   const hasPlan = g.phaseStats.length > 1 || g.phaseStats.some((x) => x.to !== null)
   const target = g.todayTarget
-  const count = s.todayCount
-  const left = target - count
-  const over = count > target
-  const pct = target > 0 ? Math.min(100, (count / target) * 100) : count > 0 ? 100 : 0
-
+  const runningMedal = cp && cp.closedDays ? medalFor(cp.rate) : null
   const unlocked = g.badges.filter((b) => b.done)
-  const locked = g.badges.filter((b) => !b.done).sort((a, b) => b.progress - a.progress)
-  const shownBadges = showAllBadges ? [...unlocked, ...locked] : [...locked.slice(0, 3), ...unlocked.slice(-3).reverse()]
+  const ordered = [...unlocked, ...g.badges.filter((b) => !b.done).sort((a, b) => b.progress - a.progress)]
   const xpInLevel = g.xp - g.levelFloor
   const xpSpan = g.levelNext - g.levelFloor
-  const runningMedal = cp && cp.to ? medalFor(cp.rate) : null
+
+  // Tage der laufenden Stufe (für die Punktreihe), max. 14 sichtbar
+  const stageDays = cp && cp.to ? daysBetween(cp.from, cp.to) : []
+  const resultMap = new Map(g.results.map((r) => [r.day, r]))
 
   return (
     <div className="page">
       <h1>Ziele</h1>
 
-      {/* 1 · Heute */}
-      <section className={`card glass goal-today ${over ? 'is-over' : ''}`}>
-        <span className="eyebrow">Dein Ziel heute</span>
-        <div className="gt-main">
-          <b className="gt-count">{count}</b>
-          <span className="gt-of">{target === 0 ? 'Ziel: snusfrei' : `von max. ${num(target, target % 1 ? 1 : 0)}`}</span>
+      {/* 1 · Aktuelle Stufe */}
+      <section className="card stage-hero">
+        <span className="eyebrow">{hasPlan && cp ? `Stufe ${cp.index + 1} von ${g.phaseStats.length}` : 'Dein Tageslimit'}</span>
+        <div className="stage-limit">
+          <b>{target === 0 ? 'Snusfrei' : `max. ${num(target, target % 1 ? 1 : 0)}`}</b>
+          {target !== 0 && <span>Snus pro Tag</span>}
         </div>
-        <div className={`bar big ${over ? 'bar-over' : ''}`}>
-          <i style={{ width: `${pct}%` }} />
-        </div>
-        <p className="gt-status">
-          {over
-            ? `${num(count - target)} über dem Ziel. Morgen ist ein neuer Tag, die Serie wartet.`
-            : target === 0
-              ? 'Bisher snusfrei. Stark!'
-              : left === 0
-                ? 'Limit erreicht. Ab jetzt heisst es: durchbeissen 💪'
-                : `Noch ${num(left, left % 1 ? 1 : 0)} übrig, um im Ziel zu bleiben.`}
+        <p className="stage-meta">
+          {cp && cp.to && cp.plannedDays && cp.dayNo
+            ? `Tag ${cp.dayNo} von ${cp.plannedDays} · bis ${fmtDate(cp.to)}`
+            : cp
+              ? `Gilt seit ${fmtDate(cp.from)}, ohne Enddatum`
+              : ''}
         </p>
-        {cp && (
-          <p className="gt-phase muted small">
-            {hasPlan ? (
-              <>
-                Stufe {cp.index + 1} von {g.phaseStats.length}
-                {cp.plannedDays && cp.dayNo ? ` · Tag ${cp.dayNo} von ${cp.plannedDays}` : ''}
-                {g.nextPhase ? ` · ab ${fmtDate(g.nextPhase.from)}: ${limitText(g.nextPhase.target)}` : ' · letzte Stufe'}
-              </>
-            ) : (
-              <>Gilt seit {fmtDate(cp.from)}, bis du es änderst.</>
-            )}
+
+        {stageDays.length > 0 && stageDays.length <= 14 && (
+          <>
+            <div className="daydots" aria-label="Tage dieser Stufe">
+              {stageDays.map((d) => {
+                const r = resultMap.get(d)
+                const isToday = d === s.today
+                const cls = r ? (r.hit ? 'hit' : 'miss') : isToday ? 'today' : ''
+                return (
+                  <span key={d} className={cls} title={r ? `${fmtDate(d)}: ${r.count} Snus` : fmtDate(d)}>
+                    {r ? r.count : isToday ? s.todayCount : WEEKDAYS[parseDay(d).getDay()]}
+                  </span>
+                )
+              })}
+            </div>
+            <div className="daydots-legend">
+              <span>{fmtDate(stageDays[0])}</span>
+              <span>Zahl = Snus am Tag</span>
+              <span>{fmtDate(stageDays[stageDays.length - 1])}</span>
+            </div>
+          </>
+        )}
+
+        {hasPlan && cp && (
+          <div className="medal-line">
+            <Medal kind={runningMedal} size={26} />
+            <span>
+              {cp.closedDays === 0 ? (
+                'Medaille: Gold ab 90 %, Silber ab 75 %, Bronze ab 50 % der Tage im Ziel.'
+              ) : runningMedal ? (
+                <>
+                  <b>Auf {MEDAL_LABEL[runningMedal]}-Kurs</b> · {cp.hits} von {cp.closedDays} {cp.closedDays === 1 ? 'Tag' : 'Tagen'} im Ziel
+                </>
+              ) : (
+                <>
+                  <b>Noch keine Medaille in Reichweite</b> · {cp.hits} von {cp.closedDays} im Ziel
+                </>
+              )}
+            </span>
+          </div>
+        )}
+
+        {g.nextPhase && (
+          <p className="next-line">
+            <Icon name="chevronRight" size={16} />
+            Danach {limitText(g.nextPhase.target)} ab {fmtDate(g.nextPhase.from)}
           </p>
         )}
-        {!readOnly && mode === 'none' && (
+
+        {!readOnly && (
           <div className="row">
-            <button className="btn small" onClick={() => setMode('change')}>
-              Ziel ändern
+            <button className="btn small" onClick={() => setSheet('change')}>
+              Limit ändern
             </button>
-            <button className="btn small" onClick={() => setMode('wizard')}>
-              {hasPlan ? 'Plan anpassen' : 'Stufenplan erstellen'}
+            <button className={`btn small ${hasPlan ? '' : 'primary'}`} onClick={() => setSheet('wizard')}>
+              {hasPlan ? 'Plan anpassen' : 'Stufenplan'}
             </button>
           </div>
         )}
         {err && <p className="note error">{err}</p>}
       </section>
 
-      {mode === 'change' && (
-        <ChangeGoal
-          current={target}
-          hasFuture={!!g.nextPhase}
-          onSave={(from, t) => saveGoals(mergePlan(getPhases(p), from, [{ from, target: t }]))}
-          onCancel={() => setMode('none')}
-        />
-      )}
-      {mode === 'wizard' && <PlanWizard profile={p} avg7={s.avg7} title={hasPlan ? 'Plan anpassen' : 'Stufenplan erstellen'} onSave={saveGoals} onCancel={() => setMode('none')} />}
-
       {/* 2 · Dein Weg */}
-      <section className="card glass">
-        <div className="card-head">
-          <h3>Dein Weg</h3>
-          {g.hitRate7 !== null && <span className="pill">Letzte 7 Tage: {Math.round(g.hitRate7 * 100)} % im Ziel</span>}
+      <section className="section">
+        <div className="section-head">
+          <h2>Dein Weg</h2>
+          {g.hitRate7 !== null && <span className="faint small">{Math.round(g.hitRate7 * 100)} % im Ziel (7 Tage)</span>}
         </div>
-        <ol className="stages">
-          {g.phaseStats.map((ph) => (
-            <StageRow key={ph.from} ph={ph} canDelete={!readOnly && ph.status === 'future'} onDelete={() => saveGoals(getPhases(p).filter((x) => x.from !== ph.from))} />
-          ))}
-        </ol>
-        <p className="hint">
-          {hasPlan
-            ? `${cp?.to && cp.closedDays ? (runningMedal ? `Aktuell auf ${MEDAL_ICON[runningMedal]} ${MEDAL_LABEL[runningMedal]}-Kurs. ` : 'Noch keine Medaille in Reichweite, die Stufe läuft aber noch. ') : ''}Am Ende jeder Stufe gibt’s eine Medaille: 🥇 ab 90 %, 🥈 ab 75 %, 🥉 ab 50 % der Tage im Ziel.`
-            : 'Dein Ziel hat kein Enddatum. Mit einem Stufenplan sinkt dein Limit Woche für Woche, und für jede Stufe gibt’s eine Medaille.'}
-        </p>
+        {hasPlan ? (
+          <div className="card flush">
+            <ul className="list stages">
+              {g.phaseStats.map((ph) => (
+                <StageRow key={ph.from} ph={ph} canDelete={!readOnly && ph.status === 'future'} onDelete={() => saveGoals(getPhases(p).filter((x) => x.from !== ph.from))} />
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <button className="card cta-card" onClick={() => !readOnly && setSheet('wizard')}>
+            <span className="lr-icon accent">
+              <Icon name="stairs" size={18} />
+            </span>
+            <div className="lr-main">
+              <span className="lr-title">Mit Stufenplan Schritt für Schritt runter</span>
+              <p>Dein Limit sinkt Woche für Woche automatisch. Für jede Stufe gibt es eine Medaille.</p>
+            </div>
+            <Icon name="chevronRight" size={18} className="lr-chev" />
+          </button>
+        )}
       </section>
 
       {/* 3 · Kalender */}
-      <section className="card glass">
-        <h3>Kalender</h3>
-        <Calendar results={g.results} today={s.today} todayCount={count} todayTarget={target} start={p.start_date} />
-        <div className="legend">
-          <span>
-            <i className="sw-hit" /> im Ziel
-          </span>
-          <span>
-            <i className="sw-miss" /> über Ziel
-          </span>
-          <span>
-            <i className="sw-today" /> heute
-          </span>
+      <section className="section">
+        <div className="section-head">
+          <h2>Kalender</h2>
         </div>
-        <p className="hint tight">Die Zahl zeigt, wie viele Snus es an dem Tag waren.</p>
-      </section>
-
-      {/* 4 · Level & Abzeichen */}
-      <section className="card glass level-card">
-        <div className="level-badge">
-          <span>Level</span>
-          <b>{g.level}</b>
-        </div>
-        <div className="level-info">
-          <b>{g.levelName}</b>
-          <div className="xpbar">
-            <i style={{ width: `${(xpInLevel / xpSpan) * 100}%` }} />
+        <div className="card">
+          <Calendar results={g.results} today={s.today} todayCount={s.todayCount} todayTarget={target} start={p.start_date} />
+          <div className="legend">
+            <span>
+              <i className="sw-hit" /> im Ziel
+            </span>
+            <span>
+              <i className="sw-miss" /> über dem Limit
+            </span>
+            <span>
+              <i className="sw-today" /> heute
+            </span>
           </div>
-          <span className="muted tiny">
-            {num(g.xp)} Punkte · noch {num(g.levelNext - g.xp)} bis Level {g.level + 1}
-          </span>
-        </div>
-        <div className="streak-box">
-          <span className="flame">🔥</span>
-          <b>{g.streak}</b>
-          <span className="tiny muted">{g.streak === 1 ? 'Tag' : 'Tage'} in Folge</span>
-          <span className="tiny muted">Rekord {g.bestStreak}</span>
         </div>
       </section>
 
-      <section className="card glass">
-        <div className="card-head">
-          <h3>Abzeichen</h3>
-          <span className="pill">
-            {unlocked.length} / {g.badges.length}
+      {/* 4 · Erfolge */}
+      <section className="section">
+        <div className="section-head">
+          <h2>Erfolge</h2>
+          <span className="faint small">
+            {unlocked.length} von {g.badges.length} Abzeichen
           </span>
         </div>
-        {!showAllBadges && <p className="hint tight">Als Nächstes in Reichweite{unlocked.length ? ' und zuletzt geholt' : ''}:</p>}
-        <div className="badges">
-          {shownBadges.map((b) => (
-            <div key={b.id} className={`badge ${b.done ? 'done' : ''}`} title={b.desc}>
-              <span className="badge-icon">{b.icon}</span>
-              <b>{b.title}</b>
-              <span className="tiny muted">{b.desc}</span>
-              {!b.done && (
-                <>
-                  <div className="bar">
-                    <i style={{ width: `${b.progress * 100}%` }} />
-                  </div>
-                  <span className="tiny muted">{b.progressLabel}</span>
-                </>
-              )}
+        <div className="card">
+          <div className="level">
+            <span className="level-num">{g.level}</span>
+            <div className="level-main">
+              <b>
+                Level {g.level} · {g.levelName}
+              </b>
+              <div className="bar">
+                <i style={{ width: `${(xpInLevel / xpSpan) * 100}%` }} />
+              </div>
+              <span className="faint tiny num">
+                {num(g.xp)} Punkte · noch {num(g.levelNext - g.xp)} bis Level {g.level + 1}
+              </span>
             </div>
-          ))}
+          </div>
+          <div className="stats3">
+            <div>
+              <b>{g.streak}</b>
+              <span>Serie</span>
+            </div>
+            <div>
+              <b>{g.bestStreak}</b>
+              <span>Rekord</span>
+            </div>
+            <div>
+              <b>{g.phaseStats.filter((x) => x.medal).length}</b>
+              <span>Medaillen</span>
+            </div>
+          </div>
         </div>
-        <button className="btn ghost small" onClick={() => setShowAllBadges(!showAllBadges)}>
-          {showAllBadges ? 'Weniger anzeigen' : `Alle ${g.badges.length} Abzeichen anzeigen`}
-        </button>
+        <div className="card">
+          <div className="badges">
+            {ordered.map((b) => (
+              <button key={b.id} className={`badge ${b.done ? 'done' : ''}`} onClick={() => setBadge(b)}>
+                <BadgeDisc b={b} />
+                <span className="badge-name">{b.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* 5 · Regeln */}
-      <details className="card glass rules">
-        <summary>So funktionieren Punkte und Medaillen</summary>
-        <ul className="list">
-          <li>Ein Tag zählt als „im Ziel“, wenn du höchstens so viele Snus nimmst wie dein Limit.</li>
-          <li>+10 Punkte für jeden Tag im Ziel</li>
-          <li>+2 Punkte je Snus unter dem Limit (max. +10 pro Tag)</li>
-          <li>+5 Punkte für einen ganz snusfreien Tag</li>
-          <li>Serie: +1 Punkt pro Tag in Folge im Ziel (max. +10 pro Tag)</li>
-          <li>
-            Stufe beendet: 🥇 Gold ab 90 % (+{MEDAL_XP.gold}), 🥈 Silber ab 75 % (+{MEDAL_XP.silver}), 🥉 Bronze ab 50 % der Tage im Ziel (+{MEDAL_XP.bronze})
-          </li>
-        </ul>
-        <p className="hint">Gewertet werden abgeschlossene Tage. Der heutige Tag zählt ab Mitternacht.</p>
-      </details>
+      <section className="section">
+        <PointsRules title="So funktionieren Punkte und Medaillen" />
+      </section>
+
+      <Sheet open={sheet === 'change'} onClose={() => setSheet('none')} title="Limit ändern">
+        <ChangeGoal current={target} hasFuture={!!g.nextPhase} onSave={(from, t) => saveGoals(mergePlan(getPhases(p), from, [{ from, target: t }]))} />
+      </Sheet>
+      <Sheet open={sheet === 'wizard'} onClose={() => setSheet('none')} title={hasPlan ? 'Plan anpassen' : 'Stufenplan erstellen'}>
+        <PlanWizard bare profile={p} avg7={s.avg7} onSave={saveGoals} />
+      </Sheet>
+      <Sheet open={!!badge} onClose={() => setBadge(null)} title="Abzeichen">
+        {badge && (
+          <div className="badge-detail">
+            <div className={`badge ${badge.done ? 'done' : ''}`} style={{ cursor: 'default' }}>
+              <BadgeDisc b={badge} big />
+            </div>
+            <h3>{badge.title}</h3>
+            <p className="muted">{badge.desc}</p>
+            {badge.done ? (
+              <p className="pill good" style={{ marginTop: 14 }}>
+                <Icon name="check" size={14} stroke={2.4} /> Freigeschaltet
+              </p>
+            ) : (
+              <>
+                <div className="bar">
+                  <i style={{ width: `${badge.progress * 100}%` }} />
+                </div>
+                <p className="faint small num">{badge.progressLabel}</p>
+              </>
+            )}
+          </div>
+        )}
+      </Sheet>
     </div>
   )
 }
 
-function StageRow({ ph, canDelete, onDelete }: { ph: PhaseStat; canDelete: boolean; onDelete: () => void }) {
-  const range = ph.to ? `${fmtDate(ph.from)} – ${fmtDate(ph.to)}` : `seit ${fmtDate(ph.from)}`
-  const rate = ph.rate !== null ? Math.round(ph.rate * 100) : null
+function BadgeDisc({ b, big }: { b: Badge; big?: boolean }) {
+  const r = 29
+  const c = 2 * Math.PI * r
   return (
-    <li className={`stage ${ph.status}`}>
-      <span className="stage-dot">{ph.status === 'past' ? (ph.medal ? MEDAL_ICON[ph.medal] : '·') : ph.status === 'current' ? '▶' : ph.index + 1}</span>
-      <div className="stage-body">
-        <div className="stage-head">
-          <b>{ph.target === 0 ? 'Snusfrei' : `Max. ${num(ph.target, ph.target % 1 ? 1 : 0)} pro Tag`}</b>
-          <span className="tiny muted">{ph.status === 'future' ? `ab ${fmtDate(ph.from)}` : range}</span>
-        </div>
-        <span className="tiny muted">
-          {ph.status === 'future'
-            ? 'geplant'
-            : ph.closedDays
-              ? `${ph.hits} von ${ph.closedDays} ${ph.closedDays === 1 ? 'Tag' : 'Tagen'} im Ziel (${rate} %) · Ø ${num(ph.avg ?? 0, 1)} pro Tag${ph.medal ? ` · ${MEDAL_LABEL[ph.medal]}` : ph.status === 'past' ? ' · keine Medaille' : ''}`
-              : ph.status === 'current'
-                ? 'läuft seit heute'
-                : 'keine abgeschlossenen Tage'}
-        </span>
+    <span className="badge-disc">
+      <Icon name={b.icon} size={big ? 36 : 24} stroke={big ? 1.6 : 1.75} />
+      {!b.done && b.progress > 0 && !big && (
+        <svg className="prog" viewBox="0 0 62 62" aria-hidden>
+          <circle cx="31" cy="31" r={r} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeDasharray={`${c * b.progress} ${c}`} opacity=".8" />
+        </svg>
+      )}
+    </span>
+  )
+}
+
+function StageRow({ ph, canDelete, onDelete }: { ph: PhaseStat; canDelete: boolean; onDelete: () => void }) {
+  const range = ph.to ? `${fmtDate(ph.from)} – ${fmtDate(ph.to)}` : `ab ${fmtDate(ph.from)}`
+  const rate = ph.rate !== null ? Math.round(ph.rate * 100) : null
+  let sub: string
+  if (ph.status === 'future') sub = `${range} · geplant`
+  else if (ph.closedDays) sub = `${range} · ${rate} % im Ziel · Ø ${num(ph.avg ?? 0, 1)}`
+  else sub = ph.status === 'current' ? `${range} · läuft seit heute` : range
+  return (
+    <li className={`list-row stage-row ${ph.status}`}>
+      {ph.status === 'past' ? (
+        <Medal kind={ph.medal} size={28} label={ph.index + 1} />
+      ) : (
+        <span className={`stage-idx ${ph.status === 'current' ? 'current' : ''}`}>{ph.index + 1}</span>
+      )}
+      <div className="lr-main">
+        <span className="lr-title">{ph.target === 0 ? 'Snusfrei' : `Max. ${num(ph.target, ph.target % 1 ? 1 : 0)} pro Tag`}</span>
+        <span className="lr-sub num">{sub}</span>
       </div>
+      {ph.status === 'past' && <span className="lr-value small">{ph.medal ? MEDAL_LABEL[ph.medal] : 'ohne'}</span>}
+      {ph.status === 'current' && <span className="pill accent">aktuell</span>}
       {canDelete && (
-        <button className="x-btn" aria-label="Stufe entfernen" onClick={onDelete}>
-          ×
+        <button className="icon-btn" aria-label="Stufe entfernen" onClick={onDelete}>
+          <Icon name="x" size={16} />
         </button>
       )}
     </li>
   )
 }
 
-function ChangeGoal({ current, hasFuture, onSave, onCancel }: { current: number; hasFuture: boolean; onSave: (from: string, target: number) => Promise<void>; onCancel: () => void }) {
+function ChangeGoal({ current, hasFuture, onSave }: { current: number; hasFuture: boolean; onSave: (from: string, target: number) => Promise<void> }) {
   const today = dayKey(new Date())
   const [target, setTarget] = useState(Math.max(0, current - 1))
   const [when, setWhen] = useState<'tomorrow' | 'today'>('tomorrow')
   const [busy, setBusy] = useState(false)
   const from = when === 'today' ? today : addDays(today, 1)
   return (
-    <div className="card glass wizard">
-      <h3>Ziel ändern</h3>
-      <div className="wz-row">
+    <div>
+      <p className="hint">Ein neues Tageslimit ohne Enddatum. Bisherige Tage bleiben, wie sie waren.</p>
+      <div className="wz-row" style={{ marginTop: 8 }}>
         <span className="wz-label">Neues Limit</span>
         <Stepper value={target} onChange={(v) => setTarget(Math.max(0, v))} suffix={target === 0 ? 'snusfrei' : 'pro Tag'} />
       </div>
-      <div className="field">
+      <div className="field" style={{ marginTop: 6 }}>
         <span>Gilt ab</span>
-        <div className="seg">
+        <div className="seg" style={{ marginBottom: 0 }}>
           <button type="button" className={when === 'tomorrow' ? 'on' : ''} onClick={() => setWhen('tomorrow')}>
             Morgen
           </button>
@@ -271,11 +335,12 @@ function ChangeGoal({ current, hasFuture, onSave, onCancel }: { current: number;
           </button>
         </div>
       </div>
-      <p className="hint">
-        {target > current ? 'Höher als dein jetziges Ziel. Kein Drama, ehrliche Ziele schlagen unrealistische. ' : ''}
-        {hasFuture ? 'Deine geplanten Stufen ab diesem Tag werden durch das neue Ziel ersetzt. ' : ''}
-        Vergangene Tage bleiben, wie sie waren.
-      </p>
+      {(target > current || hasFuture) && (
+        <p className="hint tight">
+          {target > current ? 'Höher als jetzt. Kein Drama: Ein ehrliches Ziel schlägt ein unrealistisches. ' : ''}
+          {hasFuture ? 'Geplante Stufen ab diesem Tag werden ersetzt.' : ''}
+        </p>
+      )}
       <button
         className="btn primary"
         disabled={busy}
@@ -285,10 +350,7 @@ function ChangeGoal({ current, hasFuture, onSave, onCancel }: { current: number;
           setBusy(false)
         }}
       >
-        Ziel speichern
-      </button>
-      <button className="btn ghost" onClick={onCancel}>
-        Abbrechen
+        Speichern
       </button>
     </div>
   )
@@ -296,11 +358,11 @@ function ChangeGoal({ current, hasFuture, onSave, onCancel }: { current: number;
 
 function Calendar({ results, today, todayCount, todayTarget, start }: { results: { day: string; count: number; target: number; hit: boolean }[]; today: string; todayCount: number; todayTarget: number; start: string }) {
   const map = new Map(results.map((r) => [r.day, r]))
-  // bis 8 Wochen, Montag als Wochenbeginn, nur Wochen seit Start
+  // bis 6 Wochen, Montag als Wochenbeginn, nur Wochen seit Start
   const t = parseDay(today)
   const offset = (t.getDay() + 6) % 7
   const startMon = addDays(start, -((parseDay(start).getDay() + 6) % 7))
-  const weeks = Math.min(8, Math.max(1, Math.round((parseDay(addDays(today, -offset)).getTime() - parseDay(startMon).getTime()) / (7 * 86400000)) + 1))
+  const weeks = Math.min(6, Math.max(1, Math.round((parseDay(addDays(today, -offset)).getTime() - parseDay(startMon).getTime()) / (7 * 86400000)) + 1))
   const first = addDays(today, -offset - 7 * (weeks - 1))
   const cells: string[] = []
   for (let i = 0; i < weeks * 7; i++) cells.push(addDays(first, i))
@@ -315,7 +377,7 @@ function Calendar({ results, today, todayCount, todayTarget, start }: { results:
       {cells.map((d) => {
         const r = map.get(d)
         const isToday = d === today
-        const cls = isToday ? `today ${todayCount > todayTarget ? 'miss' : ''}` : r ? (r.hit ? 'hit' : 'miss') : d < start || d > today ? 'off' : 'none'
+        const cls = isToday ? `today ${todayCount > todayTarget ? 'miss' : ''}` : r ? (r.hit ? 'hit' : 'miss') : 'off'
         const label = r ? `${fmtDate(d)}: ${r.count} Snus, Limit ${r.target}` : isToday ? `Heute: ${todayCount} Snus, Limit ${todayTarget}` : fmtDate(d)
         return (
           <span key={d} className={`cal-c ${cls}`} title={label} aria-label={label}>

@@ -7,24 +7,38 @@ import { money, num } from '../lib/format'
 import type { UserData } from '../lib/useUserData'
 
 const RANGES = [
-  { d: 14, label: '14 T' },
-  { d: 30, label: '30 T' },
-  { d: 90, label: '90 T' },
+  { d: 7, label: '7 Tage' },
+  { d: 30, label: '30 Tage' },
+  { d: 90, label: '90 Tage' },
   { d: 0, label: 'Alles' },
 ]
+const WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 
+/** Statistik: Der Zeitraum gilt für alle Kennzahlen und Diagramme auf dieser Seite. */
 export function Analytics({ data }: { data: UserData }) {
   const p = data.profile
   const [range, setRange] = useState(30)
   const s = useMemo(() => computeStats(p, data.events), [p, data.events])
-  const days = range ? s.days.slice(-range) : s.days
   const phases = getPhases(p)
+  const days = range ? s.days.slice(-range) : s.days
+  const closed = days.filter((d) => d < s.today)
+  const n = closed.length
+  const sum = closed.reduce((a, d) => a + s.counts[d], 0)
+  const avg = n ? sum / n : null
+  const hits = closed.filter((d) => s.counts[d] <= targetFor(phases, d)).length
+  const avoidedR = closed.reduce((a, d) => a + (p.baseline_per_day - s.counts[d]), 0)
+  const savedR = avoidedR * s.pricePerPouch
+  const vsBase = avg !== null && p.baseline_per_day > 0 ? (1 - avg / p.baseline_per_day) * 100 : null
 
-  const perDay: Datum[] = days.map((d) => ({ label: fmtDayShort(d), value: s.counts[d], tip: `${WEEKDAYS[parseDay(d).getDay()]} ${fmtDayShort(d)}: ${s.counts[d]} von max. ${targetFor(phases, d)}` }))
-  const refs: RefLine[] = [{ value: p.baseline_per_day, label: `vorher ${num(p.baseline_per_day, 1)}`, kind: 'baseline' }]
+  const perDay: Datum[] = days.map((d) => {
+    const t = targetFor(phases, d)
+    const over = s.counts[d] > t
+    return { label: fmtDayShort(d), value: s.counts[d], color: d === s.today ? 'var(--text-3)' : over ? 'var(--bad)' : 'var(--accent)', tip: `${WEEKDAYS[parseDay(d).getDay()]} ${fmtDayShort(d)}: ${s.counts[d]} von max. ${t}${d === s.today ? ' (heute)' : ''}` }
+  })
+  const refs: RefLine[] = [{ value: p.baseline_per_day, label: `vorher ${num(p.baseline_per_day, p.baseline_per_day % 1 ? 1 : 0)}`, kind: 'baseline' }]
   const steps = days.map((d) => targetFor(phases, d))
 
-  // kumulativ gespart (über gesamten Zeitraum, dann Ausschnitt)
+  // kumuliert gespart (seit Start, Ausschnitt nach Zeitraum)
   let cum = 0
   const cumAll: Record<string, number> = {}
   for (const d of s.days) {
@@ -34,14 +48,13 @@ export function Analytics({ data }: { data: UserData }) {
   const savedSeries: Datum[] = days.map((d) => ({ label: fmtDayShort(d), value: Math.round(cumAll[d] * 100) / 100, tip: `${fmtDayShort(d)}: ${money(cumAll[d], p.currency)} gespart` }))
 
   const wdOrder = [1, 2, 3, 4, 5, 6, 0]
-  const weekday: Datum[] = wdOrder.map((i) => ({ label: WEEKDAYS[i], value: s.weekdayAvg[i] === null ? null : Math.round((s.weekdayAvg[i] as number) * 10) / 10, tip: `${WEEKDAYS[i]}: Ø ${s.weekdayAvg[i] === null ? '–' : num(s.weekdayAvg[i] as number, 1)} Snus` }))
-
-  const peakHour = s.hourly.indexOf(Math.max(...s.hourly))
-  const closedDays = s.days.length - 1
+  const weekday: Datum[] = wdOrder.map((i) => ({ label: WEEKDAYS[i], value: s.weekdayAvg[i] === null ? null : Math.round((s.weekdayAvg[i] as number) * 10) / 10, tip: `${WD_LONG[i]}: Ø ${s.weekdayAvg[i] === null ? '–' : num(s.weekdayAvg[i] as number, 1)} Snus` }))
+  const wdVals = wdOrder.map((i) => s.weekdayAvg[i])
+  const maxWd = wdVals.some((v) => v !== null) ? wdOrder[wdVals.indexOf(Math.max(...wdVals.map((v) => v ?? -1)))] : null
+  const peakHour = s.hourly.some((v) => v > 0) ? s.hourly.indexOf(Math.max(...s.hourly)) : null
 
   return (
-    <div className="page">
-      <h1>Analysen</h1>
+    <div className="page embedded">
       <div className="seg">
         {RANGES.map((r) => (
           <button key={r.d} className={range === r.d ? 'on' : ''} onClick={() => setRange(r.d)}>
@@ -50,61 +63,105 @@ export function Analytics({ data }: { data: UserData }) {
         ))}
       </div>
 
-      <div className="tiles">
-        <div className="tile glass">
-          <span className="tile-label">Ziel erreicht</span>
-          <span className="tile-value">
-            {s.targetHitDays}/{closedDays}
-          </span>
-          <span className="tile-sub">abgeschlossene Tage</span>
-        </div>
-        <div className="tile glass">
-          <span className="tile-label">Serie aktuell / beste</span>
-          <span className="tile-value">
-            {s.currentStreakTarget} / {s.bestStreakTarget}
-          </span>
-          <span className="tile-sub">Tage in Folge im Ziel</span>
-        </div>
-        <div className="tile glass">
-          <span className="tile-label">Ausgegeben seit Start</span>
-          <span className="tile-value">{money(s.spent, p.currency)}</span>
-          <span className="tile-sub">{num(s.totalActual)} Snus</span>
-        </div>
-        <div className="tile glass">
-          <span className="tile-label">Häufigste Uhrzeit</span>
-          <span className="tile-value">{s.hourly.some((v) => v > 0) ? `${peakHour}–${peakHour + 1} Uhr` : '–'}</span>
-          <span className="tile-sub">letzte 30 Tage</span>
+      <div className="card flush" style={{ marginTop: 0 }}>
+        <div className="kpis two">
+          <div className="kpi">
+            <span className="kpi-label">Ø Snus pro Tag</span>
+            <span className="kpi-value">{avg === null ? '–' : num(avg, 1)}</span>
+            <span className={`kpi-sub ${vsBase !== null && vsBase > 0 ? 'good-t' : ''}`}>{vsBase === null ? 'ab morgen' : `${vsBase >= 0 ? '−' : '+'}${num(Math.abs(vsBase))} % vs. vorher`}</span>
+          </div>
+          <div className="kpi">
+            <span className="kpi-label">Tage im Ziel</span>
+            <span className="kpi-value">{n ? `${Math.round((hits / n) * 100)} %` : '–'}</span>
+            <span className="kpi-sub">
+              {hits} von {n} {n === 1 ? 'Tag' : 'Tagen'}
+            </span>
+          </div>
+          <div className="kpi">
+            <span className="kpi-label">Gespart</span>
+            <span className={`kpi-value ${savedR >= 0 ? '' : 'bad-t'}`}>{money(savedR, p.currency)}</span>
+            <span className="kpi-sub">{num(Math.max(0, avoidedR))} Snus weniger</span>
+          </div>
+          <div className="kpi">
+            <span className="kpi-label">Nikotin weniger</span>
+            <span className="kpi-value">{num((Math.max(0, avoidedR) * p.mg_per_pouch) / 1000, 2)} g</span>
+            <span className="kpi-sub">laut Angabe der Dose</span>
+          </div>
         </div>
       </div>
+      <p className="hint tight" style={{ margin: '8px 6px 0' }}>
+        Abgeschlossene Tage im gewählten Zeitraum, verglichen mit deinem Konsum vor dem Start.
+      </p>
 
-      <section className="card glass">
-        <h3>Snus pro Tag</h3>
-        <BarChart data={perDay} refs={refs} steps={steps} unit=" Snus" />
-        <Legend items={[{ cls: 'sw-bar', label: 'Snus' }, { cls: 'sw-base', label: 'Ausgangswert' }, { cls: 'sw-target', label: 'Tagesziel (Stufenplan)' }]} />
+      <section className="section">
+        <div className="section-head">
+          <h2>Snus pro Tag</h2>
+        </div>
+        <div className="card">
+          <BarChart data={perDay} refs={refs} steps={steps} unit=" Snus" />
+          <div className="legend">
+            <span>
+              <i className="sw-bar" /> im Limit
+            </span>
+            <span>
+              <i className="sw-miss" /> darüber
+            </span>
+            <span>
+              <i className="sw-target" /> Limit
+            </span>
+            <span>
+              <i className="sw-base" /> vorher
+            </span>
+          </div>
+        </div>
       </section>
 
-      <section className="card glass">
-        <h3>Gespartes Geld (kumulativ, {p.currency})</h3>
-        <LineChart data={savedSeries} area color="var(--series-3)" />
+      <section className="section">
+        <div className="section-head">
+          <h2>Geld</h2>
+        </div>
+        <div className="card">
+          <span className="eyebrow">Gespart seit Start, kumuliert</span>
+          <LineChart data={savedSeries} area color="var(--good)" />
+          <ul className="list" style={{ marginTop: 10 }}>
+            <li className="list-row" style={{ padding: '12px 0' }}>
+              <span className="lr-main lr-sub">Gespart seit Start</span>
+              <span className="lr-value good-t">{money(s.saved, p.currency)}</span>
+            </li>
+            <li className="list-row" style={{ padding: '12px 0' }}>
+              <span className="lr-main lr-sub">Ausgegeben seit Start</span>
+              <span className="lr-value">{money(s.spent, p.currency)}</span>
+            </li>
+            <li className="list-row" style={{ padding: '12px 0' }}>
+              <span className="lr-main lr-sub">Hochrechnung pro Jahr*</span>
+              <span className="lr-value">{s.yearlySavingsAtCurrentRate === null ? '–' : money(s.yearlySavingsAtCurrentRate, p.currency)}</span>
+            </li>
+          </ul>
+          <p className="hint">* So viel sparst du in einem Jahr, wenn du beim Schnitt der letzten 7 Tage bleibst. Ø {money(s.pricePerPouch, p.currency)} pro Snus.</p>
+        </div>
       </section>
 
-      <section className="card glass">
-        <h3>Ø Snus nach Wochentag</h3>
-        <BarChart data={weekday} color="var(--series-2)" height={140} />
+      <section className="section">
+        <div className="section-head">
+          <h2>Muster</h2>
+          <span className="faint small">seit Start</span>
+        </div>
+        <div className="card">
+          <span className="eyebrow">Ø Snus nach Wochentag</span>
+          <BarChart data={weekday} color="var(--series-1)" height={140} />
+          <ul className="list" style={{ marginTop: 10 }}>
+            <li className="list-row" style={{ padding: '12px 0' }}>
+              <span className="lr-main lr-sub">Stärkster Tag</span>
+              <span className="lr-value">{maxWd === null ? '–' : WD_LONG[maxWd]}</span>
+            </li>
+            <li className="list-row" style={{ padding: '12px 0' }}>
+              <span className="lr-main lr-sub">Häufigste Uhrzeit (30 Tage)</span>
+              <span className="lr-value">{peakHour === null ? '–' : `${peakHour}–${peakHour + 1} Uhr`}</span>
+            </li>
+          </ul>
+          <p className="hint tight">Wer seine typischen Momente kennt, kann sie gezielt anders füllen.</p>
+        </div>
       </section>
-
-    </div>
-  )
-}
-
-function Legend({ items }: { items: { cls: string; label: string }[] }) {
-  return (
-    <div className="legend">
-      {items.map((i) => (
-        <span key={i.label}>
-          <i className={i.cls} /> {i.label}
-        </span>
-      ))}
     </div>
   )
 }
