@@ -187,7 +187,7 @@ export function Goals({ store, data, reload, readOnly }: { store: Store; data: U
             {unlocked.length} von {g.badges.length} Abzeichen
           </span>
         </div>
-        <div className="card">
+        <div className="card level-card">
           <div className="level">
             <span className="level-num">{g.level}</span>
             <div className="level-main">
@@ -204,15 +204,15 @@ export function Goals({ store, data, reload, readOnly }: { store: Store; data: U
           </div>
           <div className="stats3">
             <div>
-              <b>{g.streak}</b>
+              <b className="streak">{g.streak}</b>
               <span>Serie</span>
             </div>
             <div>
-              <b>{g.bestStreak}</b>
+              <b className="record">{g.bestStreak}</b>
               <span>Rekord</span>
             </div>
             <div>
-              <b>{g.phaseStats.filter((x) => x.medal).length}</b>
+              <b className="medals">{g.phaseStats.filter((x) => x.medal).length}</b>
               <span>Medaillen</span>
             </div>
           </div>

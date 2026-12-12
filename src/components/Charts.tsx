@@ -199,6 +199,7 @@ export function Ring({ value, max, size = 220, stroke = 12, tone = 'brand', chil
             strokeWidth={stroke}
             stroke={col}
             strokeLinecap="round"
+            className={`ring-arc ${tone}`}
             strokeDasharray={`${c * f} ${c}`}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
             style={{ transition: 'stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)' }}

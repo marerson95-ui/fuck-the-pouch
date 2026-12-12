@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BarChart, LineChart, type Datum, type RefLine } from '../components/Charts'
+import { Icon } from '../components/Icon'
 import { computeStats } from '../lib/calc'
 import { getPhases, targetFor } from '../lib/goals'
 import { WEEKDAYS, fmtDayShort, parseDay } from '../lib/date'
@@ -66,11 +67,17 @@ export function Analytics({ data }: { data: UserData }) {
       <div className="card flush" style={{ marginTop: 0 }}>
         <div className="kpis two">
           <div className="kpi">
+            <span className="kpi-ic cyan">
+              <Icon name="pouch" size={17} />
+            </span>
             <span className="kpi-label">Ø Snus pro Tag</span>
             <span className="kpi-value">{avg === null ? '–' : num(avg, 1)}</span>
             <span className={`kpi-sub ${vsBase !== null && vsBase > 0 ? 'good-t' : ''}`}>{vsBase === null ? 'ab morgen' : `${vsBase >= 0 ? '−' : '+'}${num(Math.abs(vsBase))} % vs. vorher`}</span>
           </div>
           <div className="kpi">
+            <span className="kpi-ic plan">
+              <Icon name="target" size={17} />
+            </span>
             <span className="kpi-label">Tage im Ziel</span>
             <span className="kpi-value">{n ? `${Math.round((hits / n) * 100)} %` : '–'}</span>
             <span className="kpi-sub">
@@ -78,11 +85,17 @@ export function Analytics({ data }: { data: UserData }) {
             </span>
           </div>
           <div className="kpi">
+            <span className="kpi-ic money">
+              <Icon name="wallet" size={17} />
+            </span>
             <span className="kpi-label">Gespart</span>
-            <span className={`kpi-value ${savedR >= 0 ? '' : 'bad-t'}`}>{money(savedR, p.currency)}</span>
+            <span className={`kpi-value ${savedR >= 0 ? 'money' : 'bad-t'}`}>{money(savedR, p.currency)}</span>
             <span className="kpi-sub">{num(Math.max(0, avoidedR))} Snus weniger</span>
           </div>
           <div className="kpi">
+            <span className="kpi-ic health">
+              <Icon name="bolt" size={17} />
+            </span>
             <span className="kpi-label">Nikotin weniger</span>
             <span className="kpi-value">{num((Math.max(0, avoidedR) * p.mg_per_pouch) / 1000, 2)} g</span>
             <span className="kpi-sub">laut Angabe der Dose</span>

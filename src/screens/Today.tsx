@@ -184,7 +184,7 @@ export function Today({ store, data, reload, readOnly, onOpenGoals, users, meId,
       )}
 
       {y && (
-        <div className="card feedback">
+        <div className={`card feedback ${y.hit ? 'good' : ''}`}>
           <span className={`lr-icon ${y.hit ? 'good' : 'bad'}`}>
             <Icon name={y.hit ? 'check' : 'calendar'} size={18} />
           </span>
@@ -208,16 +208,25 @@ export function Today({ store, data, reload, readOnly, onOpenGoals, users, meId,
         <div className="card flush">
           <div className="kpis">
             <div className="kpi">
+              <span className="kpi-ic money">
+                <Icon name="wallet" size={17} />
+              </span>
               <span className="kpi-label">Gespart</span>
-              <span className={`kpi-value ${s.saved >= 0 ? 'good-t' : 'bad-t'}`}>{money(s.saved, p.currency)}</span>
+              <span className={`kpi-value ${s.saved >= 0 ? 'money' : 'bad-t'}`}>{money(s.saved, p.currency)}</span>
             </div>
             <div className="kpi">
+              <span className="kpi-ic cyan">
+                <Icon name="pouch" size={17} />
+              </span>
               <span className="kpi-label">Weniger Snus</span>
-              <span className="kpi-value">{num(Math.max(0, s.avoided))}</span>
+              <span className="kpi-value cyan">{num(Math.max(0, s.avoided))}</span>
             </div>
             <div className="kpi">
+              <span className="kpi-ic plan">
+                <Icon name="trendDown" size={17} />
+              </span>
               <span className="kpi-label">Ø 7 Tage</span>
-              <span className="kpi-value">{s.reductionPct === null ? '–' : `${s.reductionPct >= 0 ? '−' : '+'}${num(Math.abs(s.reductionPct))} %`}</span>
+              <span className="kpi-value plan">{s.reductionPct === null ? '–' : `${s.reductionPct >= 0 ? '−' : '+'}${num(Math.abs(s.reductionPct))} %`}</span>
             </div>
           </div>
         </div>
