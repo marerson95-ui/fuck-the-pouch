@@ -66,19 +66,32 @@ class CloudStore implements Store {
   }
   async getProfile(userId: string) {
     const { data, error } = await this.sb.from('profiles').select('*').eq('id', userId).maybeSingle()
-    if (error) throw error
+    if (error) throw dbError(error)
     return (data as Profile) ?? null
   }
   async updateProfile(p: Partial<Profile> & { id: string }) {
     const { id, is_admin: _ignored, approved: _ignored2, ...rest } = p
     void _ignored
     void _ignored2
-    const { error } = await this.sb.from('profiles').update(rest).eq('id', id)
-    if (error) throw error
+    const row: Record<string, unknown> = { ...rest }
+    delete row.created_at
+    // Fehlt eine Spalte in der Datenbank (z. B. nach App-Update ohne Schema-Update),
+    // speichern wir den Rest trotzdem, statt den Nutzer zu blockieren.
+    for (let i = 0; i < 5; i++) {
+      const { error } = await this.sb.from('profiles').update(row).eq('id', id)
+      if (!error) return
+      const missing = /could not find the '([^']+)' column/i.exec(error.message)?.[1]
+      if (error.code === 'PGRST204' && missing && missing in row) {
+        console.warn('Spalte fehlt in der Datenbank, wird übersprungen:', missing)
+        delete row[missing]
+        continue
+      }
+      throw dbError(error)
+    }
   }
   async listProfiles() {
     const { data, error } = await this.sb.from('profiles').select('*').order('created_at')
-    if (error) throw error
+    if (error) throw dbError(error)
     return (data ?? []) as Profile[]
   }
   async getEvents(userId: string) {
@@ -91,7 +104,7 @@ class CloudStore implements Store {
         .eq('user_id', userId)
         .order('taken_at')
         .range(from, from + 999)
-      if (error) throw error
+      if (error) throw dbError(error)
       all.push(...(data ?? []).map((e) => ({ ...e, id: String(e.id) })))
       if (!data || data.length < 1000) break
     }
@@ -99,21 +112,21 @@ class CloudStore implements Store {
   }
   async addEvent(atIso: string) {
     const { error } = await this.sb.from('pouch_events').insert({ taken_at: atIso })
-    if (error) throw error
+    if (error) throw dbError(error)
   }
   async deleteEvent(id: string) {
     const { error } = await this.sb.from('pouch_events').delete().eq('id', Number(id))
-    if (error) throw error
+    if (error) throw dbError(error)
   }
   async getCheckins(userId: string) {
     const { data, error } = await this.sb.from('checkins').select('*').eq('user_id', userId).order('day')
-    if (error) throw error
+    if (error) throw dbError(error)
     return (data ?? []) as Checkin[]
   }
   async upsertCheckin(c: Omit<Checkin, 'user_id'>) {
     const uid = await this.currentUserId()
     const { error } = await this.sb.from('checkins').upsert({ ...c, user_id: uid }, { onConflict: 'user_id,day' })
-    if (error) throw error
+    if (error) throw dbError(error)
   }
   async getBoard() {
     return [] as BoardEntry[]
@@ -128,18 +141,26 @@ class CloudStore implements Store {
   async resetAll(onProgress?: (done: number, total: number) => void) {
     onProgress?.(0, 1)
     const { error } = await this.sb.rpc('reset_all_data')
-    if (error) throw error
+    if (error) throw dbError(error)
     onProgress?.(1, 1)
   }
   async resetMine() {
     const { error } = await this.sb.rpc('reset_my_data')
-    if (error) throw error
+    if (error) throw dbError(error)
   }
   async deleteAccount() {
     const { error } = await this.sb.rpc('delete_my_account')
-    if (error) throw error
+    if (error) throw dbError(error)
     await this.sb.auth.signOut()
   }
+}
+
+/** Supabase-Fehler sind keine Error-Objekte; ohne Umwandlung erscheint „[object Object]“. */
+function dbError(e: { message?: string; code?: string } | null | undefined): Error {
+  const msg = e?.message || 'Unbekannter Fehler'
+  if (/permission denied|row-level security/i.test(msg)) return new Error('Keine Berechtigung. Bist du schon freigeschaltet?')
+  if (/failed to fetch|network/i.test(msg)) return new Error('Keine Verbindung. Prüf dein Internet und versuch es nochmal.')
+  return new Error(`Speichern hat nicht geklappt: ${msg}`)
 }
 
 function translateAuthError(msg: string): string {

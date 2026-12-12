@@ -21,10 +21,12 @@ create table if not exists public.profiles (
   onboarded        boolean not null default false,
   goals            jsonb not null default '[]'::jsonb,
   approved         boolean not null default false,
+  product          text,
   created_at       timestamptz not null default now()
 );
 -- Freischaltung: nur vom Besitzer freigeschaltete Konten sehen Daten
 alter table public.profiles add column if not exists approved boolean not null default false;
+alter table public.profiles add column if not exists product text;
 
 -- 2) Einzelne Pouches (Zeitpunkt) ---------------------------------------------
 create table if not exists public.pouch_events (
