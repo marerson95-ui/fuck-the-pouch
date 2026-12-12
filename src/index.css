@@ -2199,3 +2199,113 @@ select.invalid {
 .waiting .btn { width: 100%; max-width: 360px; }
 .privacy-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; line-height: 1.45; }
 .privacy-list b { color: var(--text-primary, #eef3ff); font-weight: 600; }
+
+/* ---------- Ziele (Neuaufbau) ---------- */
+.eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.goal-today .gt-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.goal-today .gt-count {
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.goal-today .gt-of {
+  font-size: 17px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.goal-today .bar.big {
+  height: 10px;
+  margin: 12px 0 10px;
+}
+.bar.bar-over i {
+  background: linear-gradient(90deg, #ff8a5c, #ff4d6d);
+}
+.goal-today.is-over .gt-count {
+  color: #ff8a73;
+}
+.gt-status {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.gt-phase {
+  margin: 0 0 8px;
+}
+.wz-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+.wz-label {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  gap: 8px;
+  align-items: center;
+}
+.stepper .btn {
+  margin: 0;
+  height: 48px;
+  padding: 0;
+  font-size: 22px;
+}
+.stepper-val {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.stepper-val b {
+  font-size: 26px;
+}
+.stepper-val small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.seg.seg3 button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.seg.seg3 button small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.warn-text {
+  color: #ffb36b;
+}
+.cal-c.today.miss {
+  background: rgba(255, 107, 74, 0.35);
+  color: #fff1ec;
+}
+.stage.future .stage-dot {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.legend + .hint {
+  margin-top: 10px;
+}
+.level-card .streak-box {
+  text-align: center;
+}

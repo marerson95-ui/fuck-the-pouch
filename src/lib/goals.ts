@@ -27,6 +27,8 @@ export function medalFor(rate: number | null): Medal {
   return null
 }
 export const MEDAL_LABEL: Record<Exclude<Medal, null>, string> = { gold: 'Gold', silver: 'Silber', bronze: 'Bronze' }
+/** Bonus-XP für eine abgeschlossene Stufe */
+export const MEDAL_XP: Record<Exclude<Medal, null>, number> = { gold: 100, silver: 50, bronze: 20 }
 
 export interface PhaseStat {
   index: number
@@ -152,7 +154,7 @@ export function computeGame(p: Profile, s: Stats, events: PouchEvent[] = [], now
     return { index: i, from: ph.from, to, target: ph.target, status, closedDays: inPhase.length, hits, rate, avg, medal: status === 'past' ? medalFor(rate) : null, plannedDays, dayNo }
   })
   // Bonus für abgeschlossene Stufen
-  for (const ph of phaseStats) if (ph.status === 'past' && ph.rate !== null) xp += ph.rate >= 1 ? 100 : ph.rate >= 0.8 ? 50 : 0
+  for (const ph of phaseStats) if (ph.status === 'past') xp += ph.medal ? MEDAL_XP[ph.medal] : 0
 
   const currentPhase = phaseStats.find((x) => x.status === 'current') ?? null
   const nextPhase = phaseStats.find((x) => x.status === 'future') ?? null
@@ -162,7 +164,7 @@ export function computeGame(p: Profile, s: Stats, events: PouchEvent[] = [], now
   // Abzeichen
   const totalHits = results.filter((r) => r.hit).length
   const zeroDays = results.filter((r) => r.count === 0).length
-  const masteredPhases = phaseStats.filter((x) => x.status === 'past' && (x.rate ?? 0) >= 0.8).length
+  const masteredPhases = phaseStats.filter((x) => x.status === 'past' && (x.medal === 'gold' || x.medal === 'silver')).length
   const gapH = longestGapHours(events.map((e) => new Date(e.taken_at).getTime()), parseDay(p.start_date).getTime(), now.getTime())
   const reduction = s.avg7 !== null && p.baseline_per_day > 0 ? 1 - s.avg7 / p.baseline_per_day : 0
   const todayTarget = targetFor(phases, s.today)
@@ -174,8 +176,8 @@ export function computeGame(p: Profile, s: Stats, events: PouchEvent[] = [], now
     badge('streak7', '⚡', 'Wochensieger', '7 Tage in Folge im Ziel', best, 7, ' T'),
     badge('streak14', '💎', 'Eiserner Wille', '14 Tage in Folge im Ziel', best, 14, ' T'),
     badge('streak30', '👑', 'Monatskönig', '30 Tage in Folge im Ziel', best, 30, ' T'),
-    badge('phase1', '🪜', 'Stufe gemeistert', 'Eine Stufe mit mind. 80 % abgeschlossen', masteredPhases, 1),
-    badge('phase3', '🏗️', 'Treppensteiger', 'Drei Stufen gemeistert', masteredPhases, 3),
+    badge('phase1', '🪜', 'Stufe gemeistert', 'Eine Stufe mit Silber oder Gold abgeschlossen', masteredPhases, 1),
+    badge('phase3', '🏗️', 'Treppensteiger', 'Drei Stufen mit Silber oder Gold', masteredPhases, 3),
     badge('half', '📉', 'Halbiert', '7-Tage-Schnitt halb so hoch wie vorher', Math.round(reduction * 100), 50, ' %'),
     badge('zero1', '🌱', 'Snusfreier Tag', 'Ein ganzer Tag ohne Snus', zeroDays, 1),
     badge('zero7', '🌳', 'Sieben Mal frei', 'Sieben snusfreie Tage', zeroDays, 7),
@@ -219,33 +221,35 @@ export function longestGapHours(times: number[], startMs: number, nowMs: number)
 
 // ---------------------------------------------------------------- Stufenplan-Assistent
 
-export interface PlanInput {
-  startDate: string
-  startTarget: number
-  endTarget: number
-  step: number
-  daysPerStep: number
-}
-
-export function buildPlan(inp: PlanInput): GoalPhase[] {
-  const out: GoalPhase[] = []
-  const step = Math.max(0.5, inp.step)
-  let t = Math.max(inp.endTarget, inp.startTarget)
-  let d = inp.startDate
-  let guard = 0
-  while (guard++ < 60) {
-    out.push({ from: d, target: Math.round(t * 2) / 2 })
-    if (t <= inp.endTarget) break
-    t = Math.max(inp.endTarget, t - step)
-    d = addDays(d, Math.max(1, inp.daysPerStep))
-  }
-  return out
-}
-
 /** Neue Stufen ab `fromDate` einsetzen; frühere (bereits begonnene) Stufen bleiben unverändert */
 export function mergePlan(existing: GoalPhase[], fromDate: string, plan: GoalPhase[]): GoalPhase[] {
   const kept = existing.filter((g) => g.from < fromDate)
   return [...kept, ...plan].sort((a, b) => a.from.localeCompare(b.from))
+}
+
+export const TEMPOS = [
+  { id: 'gentle', label: 'Sanft', weeks: 12 },
+  { id: 'normal', label: 'Normal', weeks: 8 },
+  { id: 'fast', label: 'Zügig', weeks: 4 },
+] as const
+export type TempoId = (typeof TEMPOS)[number]['id']
+
+/**
+ * Wochenplan mit gleichmässigen, ganzen Schritten von `from` bis `end`.
+ * Stufe 1 liegt bereits unter dem Ausgangswert; gleiche Limits in Folge werden zusammengefasst.
+ */
+export function buildWeeklyPlan({ startDate, from, end, weeks }: { startDate: string; from: number; end: number; weeks: number }): GoalPhase[] {
+  const n = Math.max(1, weeks)
+  if (from <= end) return [{ from: startDate, target: end }]
+  const out: GoalPhase[] = []
+  for (let i = 1; i <= n; i++) {
+    const prev = out.length ? out[out.length - 1].target : from
+    // nie höher als die vorige Stufe; schon die erste Stufe ist eine echte Reduktion
+    const target = i === n ? end : Math.max(end, Math.min(prev - (out.length ? 0 : 1), Math.round(from - ((from - end) * i) / n)))
+    if (out.length && prev === target) continue
+    out.push({ from: addDays(startDate, 7 * (i - 1)), target })
+  }
+  return out
 }
 
 export function fmtDate(key: string): string {

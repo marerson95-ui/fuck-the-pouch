@@ -1,68 +1,56 @@
 import { useMemo, useState } from 'react'
 import { addDays, dayKey } from '../lib/date'
-import { buildPlan, fmtDate, getPhases, mergePlan } from '../lib/goals'
+import { buildWeeklyPlan, fmtDate, getPhases, mergePlan, TEMPOS, type TempoId } from '../lib/goals'
 import { num } from '../lib/format'
 import type { GoalPhase, Profile } from '../types'
 
-const STEPS = [1, 2, 3]
-const DURATIONS = [5, 7, 10, 14]
-
-/** Assistent: schrittweiser Reduktionsplan. Bereits begonnene Stufen bleiben unverändert. */
+/**
+ * Stufenplan in drei Entscheidungen: Wo stehst du, wo willst du hin, wie schnell.
+ * Jede Stufe dauert eine Woche, das Limit sinkt in gleichmässigen, ganzen Schritten.
+ * Bereits begonnene Stufen bleiben unverändert in der Historie.
+ */
 export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenplan erstellen' }: { profile: Profile; avg7: number | null; onSave: (goals: GoalPhase[]) => Promise<void>; onCancel?: () => void; title?: string }) {
   const today = dayKey(new Date())
   const hasHistory = (profile.goals?.length ?? 0) > 0
-  const [startDate, setStartDate] = useState(hasHistory ? addDays(today, 1) : today)
-  const base = Math.round(avg7 ?? profile.baseline_per_day)
-  const [step, setStep] = useState(2)
-  const [startTarget, setStartTarget] = useState(Math.max(0, base - 2))
-  const [endTarget, setEndTarget] = useState(0)
-  const [days, setDays] = useState(7)
+  const startDate = hasHistory ? addDays(today, 1) : today
+  // Ausgangspunkt: aktueller Schnitt, sonst bisheriger Konsum
+  const current = Math.max(1, Math.round(avg7 ?? profile.baseline_per_day))
+  const [from, setFrom] = useState(current)
+  const [end, setEnd] = useState(0)
+  const [tempo, setTempo] = useState<TempoId>('normal')
   const [busy, setBusy] = useState(false)
 
-  const plan = useMemo(() => buildPlan({ startDate, startTarget, endTarget, step, daysPerStep: days }), [startDate, startTarget, endTarget, step, days])
+  const plan = useMemo(() => buildWeeklyPlan({ startDate, from, end, weeks: TEMPOS.find((t) => t.id === tempo)!.weeks }), [startDate, from, end, tempo])
   const last = plan[plan.length - 1]
+  const firstCut = from > 0 ? Math.round((1 - plan[0].target / from) * 100) : 0
 
   return (
     <div className="card glass wizard">
       <h3>{title}</h3>
-      <p className="hint">Schritt für Schritt statt alles auf einmal: Jede Stufe senkt dein Tageslimit. Bereits begonnene Stufen bleiben in der Historie erhalten.</p>
-      <div className="grid2">
-        <label>
-          Start ab
-          <input type="date" value={startDate} min={today} onChange={(e) => setStartDate(e.target.value || today)} />
-        </label>
-        <label>
-          Erstes Tageslimit
-          <input type="number" inputMode="numeric" min={0} value={startTarget} onChange={(e) => setStartTarget(Math.max(0, Number(e.target.value) || 0))} />
-        </label>
+      <p className="hint">Dein Tageslimit sinkt jede Woche ein Stück. Kleine Schritte sind leichter durchzuhalten als ein harter Schnitt.</p>
+
+      <div className="wz-row">
+        <span className="wz-label">Heute bei</span>
+        <Stepper value={from} onChange={(v) => setFrom(Math.max(1, v))} suffix="pro Tag" />
       </div>
-      <p className="hint tight">
-        Zum Vergleich: vorher {num(profile.baseline_per_day, 1)} pro Tag{avg7 !== null ? `, zuletzt Ø ${num(avg7, 1)}` : ''}.
-      </p>
+      <p className="hint tight">{avg7 !== null ? `Dein Schnitt der letzten 7 Tage: ${num(avg7, 1)}.` : `Dein Ausgangswert: ${num(profile.baseline_per_day, 1)} pro Tag.`}</p>
+
+      <div className="wz-row">
+        <span className="wz-label">Endziel</span>
+        <Stepper value={end} onChange={(v) => setEnd(Math.max(0, Math.min(from - 1, v)))} suffix={end === 0 ? 'snusfrei' : 'pro Tag'} />
+      </div>
+
       <div className="field">
-        <span>Pro Stufe weniger</span>
-        <div className="seg">
-          {STEPS.map((s) => (
-            <button type="button" key={s} className={step === s ? 'on' : ''} onClick={() => setStep(s)}>
-              −{s}
+        <span>Tempo</span>
+        <div className="seg seg3">
+          {TEMPOS.map((t) => (
+            <button type="button" key={t.id} className={tempo === t.id ? 'on' : ''} onClick={() => setTempo(t.id)}>
+              {t.label}
+              <small>{t.weeks} Wochen</small>
             </button>
           ))}
         </div>
       </div>
-      <div className="field">
-        <span>Dauer pro Stufe</span>
-        <div className="seg">
-          {DURATIONS.map((d) => (
-            <button type="button" key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>
-              {d} Tage
-            </button>
-          ))}
-        </div>
-      </div>
-      <label>
-        Endziel (Snus pro Tag)
-        <input type="number" inputMode="numeric" min={0} value={endTarget} onChange={(e) => setEndTarget(Math.max(0, Number(e.target.value) || 0))} />
-      </label>
 
       <div className="plan-preview">
         {plan.map((ph, i) => (
@@ -70,14 +58,15 @@ export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenpla
             <span className="plan-no">{i + 1}</span>
             <span className="plan-date">ab {fmtDate(ph.from)}</span>
             <span className="plan-bar">
-              <i style={{ width: `${Math.max(4, (ph.target / Math.max(1, plan[0].target)) * 100)}%` }} />
+              <i style={{ width: `${Math.max(4, (ph.target / Math.max(1, from)) * 100)}%` }} />
             </span>
-            <b className="plan-target">{ph.target === 0 ? 'snusfrei' : `max. ${num(ph.target, ph.target % 1 ? 1 : 0)}`}</b>
+            <b className="plan-target">{ph.target === 0 ? 'snusfrei' : `max. ${num(ph.target)}`}</b>
           </div>
         ))}
       </div>
       <p className="plan-summary">
-        {last.target === 0 ? `Ziel Null ab ${fmtDate(last.from)}` : `Endziel max. ${last.target} ab ${fmtDate(last.from)}`} · {plan.length} {plan.length === 1 ? 'Stufe' : 'Stufen'}
+        {plan.length} {plan.length === 1 ? 'Stufe' : 'Stufen'} à 1 Woche · {last.target === 0 ? 'snusfrei' : `max. ${last.target} pro Tag`} ab {fmtDate(last.from)}
+        {firstCut > 35 && <span className="warn-text"> · Erste Stufe ist ein grosser Sprung ({firstCut} %). Ein ruhigeres Tempo macht’s leichter.</span>}
       </p>
       <button
         className="btn primary"
@@ -88,13 +77,30 @@ export function PlanWizard({ profile, avg7, onSave, onCancel, title = 'Stufenpla
           setBusy(false)
         }}
       >
-        Plan übernehmen
+        Plan starten
       </button>
       {onCancel && (
         <button className="btn ghost" onClick={onCancel}>
           Abbrechen
         </button>
       )}
+    </div>
+  )
+}
+
+export function Stepper({ value, onChange, suffix }: { value: number; onChange: (v: number) => void; suffix?: string }) {
+  return (
+    <div className="stepper">
+      <button type="button" className="btn" aria-label="Weniger" onClick={() => onChange(value - 1)}>
+        −
+      </button>
+      <span className="stepper-val">
+        <b>{value}</b>
+        {suffix && <small>{suffix}</small>}
+      </span>
+      <button type="button" className="btn" aria-label="Mehr" onClick={() => onChange(value + 1)}>
+        +
+      </button>
     </div>
   )
 }
