@@ -2197,3 +2197,5 @@ select.invalid {
 }
 .waiting { text-align: center; align-items: center; display: flex; flex-direction: column; gap: 10px; padding-top: 18vh; }
 .waiting .btn { width: 100%; max-width: 360px; }
+.privacy-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; line-height: 1.45; }
+.privacy-list b { color: var(--text-primary, #eef3ff); font-weight: 600; }

@@ -267,9 +267,27 @@ export function Settings({ store, data, reload, onSignOut }: { store: Store; dat
 
       <div className="card glass">
         <h3>Deine Daten</h3>
-        <p className="muted">
-          Dein Profil und deine Einträge kannst nur du ändern. Deine Auswertungen sieht dein Challenge-Partner, sonst wär’s ja keine Challenge. Der Besitzer der App kann die gesamte App zurücksetzen und dabei alle Daten löschen.
-        </p>
+        {art ? (
+          <p className="muted">Das ist die Vorschau-Version. Die Daten hier werden bei Claude (Anthropic) gespeichert und dienen nur zum Testen.</p>
+        ) : (
+          <ul className="privacy-list muted">
+            <li>
+              <b>Wo:</b> in einer Datenbank in Zürich, Schweiz (Anbieter: Supabase).
+            </li>
+            <li>
+              <b>Schutz:</b> verschlüsselt bei der Übertragung (TLS) und bei der Speicherung (AES-256). Dein Passwort wird nur als Hash gespeichert, niemand kann es lesen.
+            </li>
+            <li>
+              <b>Standards:</b> Supabase ist nach SOC 2 Typ 2 und ISO 27001 zertifiziert und arbeitet DSGVO-konform.
+            </li>
+            <li>
+              <b>Wer sieht was:</b> nur freigeschaltete Konten, also du und dein Challenge-Partner. Ändern kannst nur du deine eigenen Daten.
+            </li>
+            <li>
+              <b>Kein Tracking:</b> keine Werbung, keine Analyse-Tools, kein Verkauf von Daten.
+            </li>
+          </ul>
+        )}
         {art ? (
           <button
             className="btn"
