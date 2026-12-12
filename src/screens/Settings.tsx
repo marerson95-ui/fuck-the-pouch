@@ -248,7 +248,6 @@ async function seedDemo(store: Store, profile: Profile) {
 
 export function Settings({ store, data, reload, onSignOut }: { store: Store; data: UserData; reload: () => Promise<void>; onSignOut: () => void }) {
   const [seeding, setSeeding] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
   const art = store.mode === 'artifact'
   return (
     <div className="page">
@@ -283,25 +282,6 @@ export function Settings({ store, data, reload, onSignOut }: { store: Store; dat
               <b>Kein Tracking:</b> keine Werbung, keine Analyse-Tools, kein Verkauf von Daten.
             </li>
           </ul>
-        )}
-        {art ? (
-          <button
-            className="btn"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(buildCsv(data))
-                setCopied('✓ Kopiert – z. B. in Excel oder eine Notiz einfügen')
-              } catch {
-                setCopied('Dein Browser hat das Kopieren blockiert.')
-              }
-            }}
-          >
-            {copied ?? 'Daten kopieren (CSV für Excel)'}
-          </button>
-        ) : (
-          <button className="btn" onClick={() => exportCsv(data)}>
-            Daten exportieren (CSV)
-          </button>
         )}
         {store.mode === 'demo' && (
           <button
